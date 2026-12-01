@@ -1,0 +1,6 @@
+{
+  "name": "BAGISHIK – School Attendance Management System",
+  "description": "বাগীশিক গীতা শিক্ষা স্কুলগুলোর জন্য কেন্দ্রীয় সাপ্তাহিক (শুক্রবার) হাজিরা ব্যবস্থাপনা ও শিক্ষক ড্যাশবোর্ড।",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
