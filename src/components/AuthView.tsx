@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  ChevronDown,
   Droplets,
   Eye,
   EyeOff,
@@ -25,6 +26,8 @@ interface AuthViewProps {
   onLoginSuccess: (teacher: TeacherProfile) => void;
   onShowToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
+
+const BAGISHIK_LOGO_URL = 'https://i.postimg.cc/SK2kSqgd/Screenshot-20261128-211346.jpg';
 
 export function AuthView({
   supabaseConfigured,
@@ -224,41 +227,27 @@ export function AuthView({
     }
   }
 
-  const cardWidthClass = mode === 'register' ? 'max-w-[560px]' : 'max-w-[440px]';
+  const cardWidthClass = mode === 'register' ? 'max-w-[580px]' : 'max-w-[450px]';
 
   return (
     <div className="min-h-screen flex items-center justify-center p-0 sm:p-6">
       <main
-        className={`w-full ${cardWidthClass} min-h-screen sm:min-h-0 sm:rounded-[32px] overflow-hidden shadow-2xl shadow-teal-900/10 bg-white flex flex-col transition-all`}
+        className={`w-full ${cardWidthClass} min-h-screen sm:min-h-0 sm:rounded-[34px] overflow-hidden shadow-[0_26px_65px_-22px_rgba(24,33,82,0.22)] border border-[#D4DFF2]/85 bg-[#F8FBFF] flex flex-col transition-all`}
       >
-        {/* Cyan-Teal Curved Hero Banner (exact reference aesthetic) */}
-        <div className="teal-header-gradient relative px-7 pt-9 pb-14 text-white overflow-hidden">
-          {/* Subtle decorative vector rings matching reference backdrop */}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 400 180"
-            className="absolute inset-0 w-full h-full opacity-20 pointer-events-none"
-            preserveAspectRatio="xMaxYMid slice"
-          >
-            <circle cx="340" cy="30" r="68" fill="none" stroke="white" strokeWidth="1.5" />
-            <circle cx="340" cy="30" r="44" fill="none" stroke="white" strokeWidth="1.5" />
-            <circle cx="52" cy="140" r="36" fill="none" stroke="white" strokeWidth="1.5" />
-            <circle cx="105" cy="155" r="22" fill="none" stroke="white" strokeWidth="1.5" />
-          </svg>
-
-          <div className="relative z-10">
+        {/* Cool Ice-White Top with Bauhaus Geometric Circle Art matching Left Reference Screen */}
+        <div className="px-7 pt-7 pb-5 flex items-center justify-between gap-4 border-b border-[#E3EBF7]">
+          <div className="min-w-0">
             <div className="flex items-center gap-2.5">
               <img
-                src="https://i.postimg.cc/SK2kSqgd/Screenshot-20261128-211346.jpg"
+                src={BAGISHIK_LOGO_URL}
                 alt="বাগীশিক লোগো"
-                className="w-9 h-9 rounded-full object-cover border border-white/40 bg-white shrink-0 shadow-sm"
+                className="w-9 h-9 rounded-full object-cover border-2 border-white shadow-sm bg-white shrink-0"
               />
-              <span className="text-sm font-bold tracking-wide text-white/95">
+              <span className="text-sm font-bold tracking-tight text-[#131B3A]">
                 বাগীশিক Attendance Portal
               </span>
             </div>
-
-            <h1 className="mt-4 text-2xl sm:text-[26px] font-bold leading-snug text-white">
+            <h1 className="mt-3.5 text-xl sm:text-2xl font-bold leading-snug text-[#131B3A]">
               {mode === 'login'
                 ? 'আপনার একাউন্টে লগইন করুন'
                 : mode === 'register'
@@ -266,10 +255,31 @@ export function AuthView({
                 : 'আবেদন পাঠানো হয়েছে'}
             </h1>
           </div>
+
+          {/* Animated Gita Upadesh Artwork Showcase */}
+          <div className="relative w-24 h-28 sm:w-28 sm:h-32 shrink-0 flex items-center justify-center">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#543CE2]/35 via-[#F59E0B]/45 to-[#22B8F0]/35 blur-md animate-aura-pulse pointer-events-none"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full border border-dashed border-[#F59E0B]/45 animate-aura-spin pointer-events-none"
+            />
+            <div className="relative w-full h-full rounded-[24px] p-[2.5px] bg-gradient-to-br from-[#F59E0B] via-[#684EF0] to-[#22B8F0] shadow-[0_12px_28px_-8px_rgba(84,60,226,0.45)] animate-divine-float">
+              <div className="w-full h-full rounded-[21px] overflow-hidden bg-[#FFF8EB]">
+                <img
+                  src="/assets/aistudio/image_dfa97cdf.png"
+                  alt="শ্রীকৃষ্ণ ও অর্জুনের গীতা উপদেশ"
+                  className="w-full h-full object-cover object-top animate-divine-image select-none"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Overlapping Rounded White Form Sheet */}
-        <div className="-mt-7 relative z-20 flex-1 bg-white rounded-t-[28px] px-6 sm:px-8 pt-7 pb-8">
+        {/* Crisp White Form Area */}
+        <div className="flex-1 bg-white px-6 sm:px-8 pt-6 pb-8">
           {!supabaseConfigured && (
             <div
               role="alert"
@@ -283,10 +293,11 @@ export function AuthView({
               </span>
             </div>
           )}
+
           {mode === 'login' && (
             <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
-              <div className="text-center mb-5">
-                <h2 className="text-2xl font-bold text-slate-900">লগইন</h2>
+              <div className="mb-5">
+                <h2 className="text-2xl font-bold text-[#131B3A]">লগইন</h2>
                 <p className="mt-1 text-xs text-slate-500">
                   একাউন্ট নেই?{' '}
                   <button
@@ -295,7 +306,7 @@ export function AuthView({
                       setMode('register');
                       setLoginError(null);
                     }}
-                    className="font-semibold text-[#12AEB5] hover:text-[#0C8E96] underline-offset-2 hover:underline"
+                    className="font-semibold text-[#543CE2] hover:text-[#3E27C4] underline-offset-2 hover:underline"
                   >
                     নিবন্ধন করুন
                   </button>
@@ -326,7 +337,7 @@ export function AuthView({
                   মোবাইল নাম্বার
                 </label>
                 <div className="relative">
-                  <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Phone className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-phone"
                     name="phone_number"
@@ -335,7 +346,7 @@ export function AuthView({
                     placeholder="মোবাইল নাম্বার (01XXXXXXXXX)"
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3 min-h-[48px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20 font-mono-tabular transition-colors"
+                    className="w-full pl-11 pr-4 py-3 min-h-[48px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15 font-mono-tabular transition-colors"
                     required
                   />
                 </div>
@@ -346,7 +357,7 @@ export function AuthView({
                   পাসওয়ার্ড
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     id="login-password"
                     name="password"
@@ -355,14 +366,14 @@ export function AuthView({
                     placeholder="পাসওয়ার্ড লিখুন"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full pl-11 pr-12 py-3 min-h-[48px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20 transition-colors"
+                    className="w-full pl-11 pr-12 py-3 min-h-[48px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15 transition-colors"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowLoginPassword((prev) => !prev)}
                     aria-label={showLoginPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700 rounded-full"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-[#131B3A] rounded-full"
                   >
                     {showLoginPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -377,7 +388,7 @@ export function AuthView({
                 <button
                   type="submit"
                   disabled={loginLoading}
-                  className="w-full py-3.5 px-6 min-h-[48px] bg-[#12AEB5] hover:bg-[#0E969D] text-white text-sm font-semibold rounded-full shadow-md shadow-[#12AEB5]/25 transition-colors disabled:opacity-60"
+                  className="w-full py-3.5 px-6 min-h-[48px] indigo-royal-gradient hover:opacity-95 text-white text-sm font-semibold rounded-full shadow-lg shadow-[#543CE2]/25 transition-all disabled:opacity-60"
                 >
                   {loginLoading ? 'যাচাই করা হচ্ছে...' : 'লগইন করুন'}
                 </button>
@@ -387,8 +398,8 @@ export function AuthView({
 
           {mode === 'register' && (
             <form onSubmit={handleRegisterSubmit} noValidate className="space-y-3.5">
-              <div className="text-center mb-4">
-                <h2 className="text-2xl font-bold text-slate-900">নিবন্ধন</h2>
+              <div className="mb-4">
+                <h2 className="text-2xl font-bold text-[#131B3A]">নিবন্ধন</h2>
                 <p className="mt-1 text-xs text-slate-500">
                   ইতিমধ্যে একাউন্ট আছে?{' '}
                   <button
@@ -397,7 +408,7 @@ export function AuthView({
                       setMode('login');
                       setRegError(null);
                     }}
-                    className="font-semibold text-[#12AEB5] hover:text-[#0C8E96] underline-offset-2 hover:underline"
+                    className="font-semibold text-[#543CE2] hover:text-[#3E27C4] underline-offset-2 hover:underline"
                   >
                     লগইন করুন
                   </button>
@@ -420,14 +431,14 @@ export function AuthView({
                     পূর্ণ নাম
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="reg-full-name"
                       type="text"
                       placeholder="পূর্ণ নাম *"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                       required
                     />
                   </div>
@@ -441,33 +452,33 @@ export function AuthView({
                     ডিসপ্লে নাম (ঐচ্ছিক)
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <User className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="reg-display-name"
                       type="text"
                       placeholder="ডিসপ্লে নাম (ঐচ্ছিক)"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-5">
                   <label htmlFor="reg-phone" className="sr-only">
                     মোবাইল নাম্বার
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Phone className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="reg-phone"
                       type="tel"
                       placeholder="মোবাইল নাম্বার *"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-xs sm:text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20 font-mono-tabular"
+                      className="w-full pl-10 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15 font-mono-tabular"
                       required
                     />
                   </div>
@@ -478,17 +489,17 @@ export function AuthView({
                   )}
                 </div>
 
-                <div>
+                <div className="sm:col-span-4">
                   <label htmlFor="reg-gender" className="sr-only">
                     জেন্ডার
                   </label>
                   <div className="relative">
-                    <Users className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Users className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       id="reg-gender"
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full appearance-none pl-10 pr-9 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                     >
                       {GENDER_OPTIONS.map((g) => (
                         <option key={g.value} value={g.value}>
@@ -496,20 +507,21 @@ export function AuthView({
                         </option>
                       ))}
                     </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
 
-                <div>
+                <div className="sm:col-span-3">
                   <label htmlFor="reg-blood" className="sr-only">
                     রক্তের গ্রুপ
                   </label>
                   <div className="relative">
-                    <Droplets className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Droplets className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       id="reg-blood"
                       value={bloodGroup}
                       onChange={(e) => setBloodGroup(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full appearance-none pl-10 pr-8 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                     >
                       {BLOOD_GROUP_OPTIONS.map((bg) => (
                         <option key={bg} value={bg}>
@@ -517,6 +529,7 @@ export function AuthView({
                         </option>
                       ))}
                     </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                 </div>
               </div>
@@ -527,13 +540,13 @@ export function AuthView({
                     ইউনিয়ন নির্বাচন
                   </label>
                   <div className="relative">
-                    <MapPin className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <MapPin className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       id="reg-union"
                       value={unionId}
                       onChange={(e) => setUnionId(e.target.value)}
                       disabled={unionsLoading || !supabaseConfigured}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20 disabled:opacity-60"
+                      className="w-full appearance-none pl-10 pr-9 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15 disabled:opacity-60"
                     >
                       <option value="">
                         {unionsLoading ? 'ইউনিয়ন লোড হচ্ছে...' : 'ইউনিয়ন নির্বাচন *'}
@@ -545,6 +558,7 @@ export function AuthView({
                         </option>
                       ))}
                     </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                   {(fieldErrors.union_id || unionsError) && (
                     <p className="mt-1 px-3 text-[11px] text-red-600">
@@ -558,13 +572,13 @@ export function AuthView({
                     স্কুল নির্বাচন
                   </label>
                   <div className="relative">
-                    <School className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <School className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       id="reg-school"
                       value={schoolId}
                       onChange={(e) => setSchoolId(e.target.value)}
                       disabled={!unionId || schoolsLoading || !supabaseConfigured}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20 disabled:opacity-60"
+                      className="w-full appearance-none pl-10 pr-9 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15 disabled:opacity-60"
                     >
                       <option value="">
                         {!unionId
@@ -581,6 +595,7 @@ export function AuthView({
                         </option>
                       ))}
                     </select>
+                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                   {(fieldErrors.school_id || schoolsError) && (
                     <p className="mt-1 px-3 text-[11px] text-red-600">
@@ -596,21 +611,21 @@ export function AuthView({
                     পাসওয়ার্ড
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="reg-password"
                       type={showRegPassword ? 'text' : 'password'}
                       placeholder="পাসওয়ার্ড (৬+ অক্ষর) *"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
-                      className="w-full pl-11 pr-11 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full pl-11 pr-11 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                       required
                     />
                     <button
                       type="button"
                       onClick={() => setShowRegPassword((prev) => !prev)}
                       aria-label={showRegPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-[#131B3A]"
                     >
                       {showRegPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -629,14 +644,14 @@ export function AuthView({
                     কনফার্ম পাসওয়ার্ড
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-[#543CE2]/70 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       id="reg-confirm-password"
                       type={showRegPassword ? 'text' : 'password'}
                       placeholder="কনফার্ম পাসওয়ার্ড *"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                       required
                     />
                   </div>
@@ -652,7 +667,7 @@ export function AuthView({
                 <button
                   type="submit"
                   disabled={regLoading}
-                  className="w-full py-3.5 px-6 min-h-[48px] bg-[#12AEB5] hover:bg-[#0E969D] text-white text-sm font-semibold rounded-full shadow-md shadow-[#12AEB5]/25 transition-colors disabled:opacity-60"
+                  className="w-full py-3.5 px-6 min-h-[48px] indigo-royal-gradient hover:opacity-95 text-white text-sm font-semibold rounded-full shadow-lg shadow-[#543CE2]/25 transition-all disabled:opacity-60"
                 >
                   {regLoading ? 'আবেদন পাঠানো হচ্ছে...' : 'নিবন্ধন আবেদন জমা দিন'}
                 </button>
@@ -662,18 +677,18 @@ export function AuthView({
 
           {mode === 'pending_success' && (
             <div className="py-6 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-full bg-teal-50 text-[#12AEB5] flex items-center justify-center">
+              <div className="w-14 h-14 mx-auto rounded-full bg-[#E6F8FE] text-[#0284C7] flex items-center justify-center">
                 <CheckCircle2 className="w-7 h-7" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900">নিবন্ধন আবেদন সম্পন্ন</h2>
-              <p className="text-sm text-slate-700 max-w-sm mx-auto leading-relaxed font-medium">
+              <h2 className="text-xl font-bold text-[#131B3A]">নিবন্ধন আবেদন সম্পন্ন</h2>
+              <p className="text-sm text-slate-600 max-w-sm mx-auto leading-relaxed font-medium">
                 {pendingMessage}
               </p>
               <div className="pt-2">
                 <button
                   type="button"
                   onClick={() => setMode('login')}
-                  className="px-8 py-3 min-h-[46px] bg-[#12AEB5] hover:bg-[#0E969D] text-white text-sm font-semibold rounded-full shadow-md shadow-[#12AEB5]/25 transition-colors"
+                  className="px-8 py-3 min-h-[46px] indigo-royal-gradient hover:opacity-95 text-white text-sm font-semibold rounded-full shadow-lg shadow-[#543CE2]/25 transition-all"
                 >
                   লগইন পাতায় ফিরে যান
                 </button>

@@ -89,11 +89,11 @@ export default function App() {
 
   if (initializing) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#E8EFF9] flex items-center justify-center p-6">
         <div className="text-center space-y-3">
-          <div className="w-10 h-10 mx-auto rounded-xl bg-teal-700 animate-pulse" />
-          <p className="text-sm font-semibold text-slate-600">
-            BAGISHIK পোর্টাল লোড হচ্ছে...
+          <div className="w-10 h-10 mx-auto rounded-2xl bg-[#543CE2] animate-pulse shadow-md shadow-[#543CE2]/25" />
+          <p className="text-sm font-semibold text-[#131B3A]">
+            বাগীশিক Attendance Portal লোড হচ্ছে...
           </p>
         </div>
       </div>

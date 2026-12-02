@@ -4,6 +4,7 @@ import {
   Calendar,
   CheckCheck,
   CheckCircle2,
+  ChevronDown,
   Phone,
   RotateCcw,
   Search,
@@ -227,88 +228,98 @@ export function AttendanceSheet({
 
   return (
     <div className="space-y-6">
-      {/* Header & Friday Calendar Picker */}
-      <section className="rounded-[28px] overflow-hidden shadow-lg shadow-teal-900/5 bg-white border border-teal-100/80">
-        <div className="teal-header-gradient px-6 pt-6 pb-9 text-white">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Schedule Header & Tall Pill Friday Selector matching Right Reference Screen */}
+      <section className="ice-card rounded-[30px] p-5 sm:p-7">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-slate-500">
+              {teacher.school_name} · সকল শিক্ষার্থী ({toBengaliNumber(students.length)} জন)
+            </p>
+            <h1 className="mt-1 text-2xl font-bold text-[#131B3A]">
+              {formatBengaliMonthYear(yNum, mNum)}
+            </h1>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div>
-              <h1 className="text-xl font-bold text-white">
-                শুক্রবার ক্লাসের হাজিরা খাতা
-              </h1>
-              <p className="mt-1 text-sm text-white/85">
-                {teacher.school_name} · সকল শিক্ষার্থী এক গ্রুপে ({toBengaliNumber(students.length)} জন)
-              </p>
+              <label htmlFor="attendance-month" className="sr-only">
+                মাস নির্বাচন করুন
+              </label>
+              <input
+                id="attendance-month"
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => {
+                  if (e.target.value) handleMonthChange(e.target.value);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-full bg-white border border-[#D4DFF2] text-[#131B3A] font-mono-tabular focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
+              />
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div>
-                <label htmlFor="attendance-month" className="sr-only">
-                  মাস নির্বাচন করুন
-                </label>
-                <input
-                  id="attendance-month"
-                  type="month"
-                  value={selectedMonth}
-                  onChange={(e) => {
-                    if (e.target.value) handleMonthChange(e.target.value);
-                  }}
-                  className="w-full sm:w-auto px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-full bg-white text-slate-900 font-mono-tabular focus:outline-none focus:ring-2 focus:ring-white/60"
-                />
-              </div>
-
-              <div className="min-w-[240px]">
-                <label htmlFor="attendance-friday-select" className="sr-only">
-                  শুক্রবার নির্বাচন করুন
-                </label>
-                <div className="relative">
-                  <Calendar className="w-4 h-4 text-[#12AEB5] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    id="attendance-friday-select"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-full bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/60"
-                  >
-                    {fridaysInSelectedMonth.map((f) => (
-                      <option key={f.dateStr} value={f.dateStr}>
-                        {f.shortLabelBn}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div className="min-w-[235px]">
+              <label htmlFor="attendance-friday-select" className="sr-only">
+                শুক্রবার নির্বাচন করুন
+              </label>
+              <div className="relative">
+                <Calendar className="w-4 h-4 text-[#543CE2] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  id="attendance-friday-select"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="w-full appearance-none pl-11 pr-9 py-2.5 min-h-[44px] text-sm font-semibold rounded-full bg-white border border-[#D4DFF2] text-[#131B3A] focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
+                >
+                  {fridaysInSelectedMonth.map((f) => (
+                    <option key={f.dateStr} value={f.dateStr}>
+                      {f.shortLabelBn}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Overlapping White Sheet with Quick Friday Chips */}
-        <div className="-mt-5 relative z-10 bg-white rounded-t-[24px] px-5 sm:px-6 pt-5 pb-5">
-          <p className="text-xs font-semibold text-slate-500 mb-2.5">
-            {formatBengaliMonthYear(yNum, mNum)}-এর সকল শুক্রবার:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {fridaysInSelectedMonth.map((f) => {
-              const active = f.dateStr === selectedDate;
-              return (
-                <button
-                  key={f.dateStr}
-                  type="button"
-                  onClick={() => setSelectedDate(f.dateStr)}
-                  className={`px-4 py-2 min-h-[40px] text-xs font-semibold rounded-full transition-colors whitespace-nowrap ${
-                    active
-                      ? 'bg-[#12AEB5] text-white shadow-sm shadow-[#12AEB5]/20'
-                      : 'bg-[#F4F6F8] text-slate-700 hover:bg-teal-50 hover:text-[#0C8E96]'
+        {/* Tall Vertical Pill Friday Selector (matching 12 Wed / 13 Thu / 14 Fri pills) */}
+        <div className="mt-6 flex items-center gap-3 overflow-x-auto pb-1">
+          {fridaysInSelectedMonth.map((f) => {
+            const active = f.dateStr === selectedDate;
+            const dayNum = Number(f.dateStr.slice(8, 10));
+            return (
+              <button
+                key={f.dateStr}
+                type="button"
+                onClick={() => setSelectedDate(f.dateStr)}
+                className={`min-w-[74px] px-4 py-3.5 rounded-full flex flex-col items-center justify-center gap-1 transition-all shrink-0 ${
+                  active
+                    ? 'bg-[#543CE2] text-white shadow-lg shadow-[#543CE2]/30'
+                    : 'bg-white text-[#131B3A] border border-[#DCE5F5] hover:border-[#543CE2]/50'
+                }`}
+              >
+                <span className="text-lg font-bold font-mono-tabular leading-none">
+                  {toBengaliNumber(dayNum)}
+                </span>
+                <span
+                  className={`text-[11px] font-medium ${
+                    active ? 'text-white/85' : 'text-slate-500'
                   }`}
                 >
-                  {f.shortLabelBn}
-                </button>
-              );
-            })}
-          </div>
+                  শুক্র
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Subtle Coral-Red Active Timeline Marker from Right Reference Screen */}
+        <div aria-hidden="true" className="mt-5 flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-red-500 ring-4 ring-red-100 shrink-0" />
+          <span className="h-[1.5px] flex-1 bg-red-400/70 rounded-full" />
         </div>
       </section>
 
       {(studentsLoading || sessionLoading) && (
-        <div className="bg-white rounded-[24px] border border-teal-100/80 p-8 text-center text-sm text-slate-500">
+        <div className="white-ice-card rounded-[24px] p-8 text-center text-sm text-slate-500">
           শিক্ষার্থী ও হাজিরার তথ্য লোড হচ্ছে...
         </div>
       )}
@@ -326,14 +337,14 @@ export function AttendanceSheet({
       {/* Existing Session (Duplicate Prevention & Read-only View) */}
       {!studentsLoading && !sessionLoading && existingSession && (
         <section className="space-y-4">
-          <div className="bg-emerald-50 border border-emerald-200 rounded-[24px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="indigo-royal-gradient rounded-[26px] p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-[#4127C7]/20">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-6 h-6 text-[#28C2F5] shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-base font-bold text-emerald-950">
+                <h2 className="text-base font-bold text-white">
                   এই শুক্রবারের হাজিরা ইতিমধ্যে জমা দেওয়া হয়েছে
                 </h2>
-                <p className="mt-1 text-sm text-emerald-900">
+                <p className="mt-1 text-sm text-white/85">
                   তারিখ: {formatBengaliDate(existingSession.attendance_date)}
                   {existingSession.created_by_name
                     ? ` · জমা দিয়েছেন: ${existingSession.created_by_name}`
@@ -343,25 +354,25 @@ export function AttendanceSheet({
             </div>
 
             <div className="flex items-center gap-4 text-sm font-mono-tabular shrink-0">
-              <span className="text-emerald-800 font-bold">
+              <span className="text-[#86EFAC] font-bold">
                 উপস্থিত: {toBengaliNumber(existingSession.counts.present)}
               </span>
-              <span className="text-red-700 font-bold">
+              <span className="text-[#FCA5A5] font-bold">
                 অনুপস্থিত: {toBengaliNumber(existingSession.counts.absent)}
               </span>
-              <span className="text-sky-800 font-bold">
+              <span className="text-[#7DD3FC] font-bold">
                 ছুটি: {toBengaliNumber(existingSession.counts.leave)}
               </span>
             </div>
           </div>
 
-          <div className="bg-white rounded-[24px] border border-teal-100/80 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900">
+          <div className="white-ice-card rounded-[26px] overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E3EBF7] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#131B3A]">
                 জমাকৃত হাজিরা তালিকা ({toBengaliNumber(existingRecords.length)} জন)
               </h3>
             </div>
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EEF3FA]">
               {existingRecords.map((rec) => {
                 const statusLabel =
                   rec.attendance_status === 'present'
@@ -371,10 +382,10 @@ export function AttendanceSheet({
                     : 'ছুটি';
                 const statusClasses =
                   rec.attendance_status === 'present'
-                    ? 'bg-emerald-50 text-emerald-800'
+                    ? 'bg-emerald-50 text-emerald-700'
                     : rec.attendance_status === 'absent'
-                    ? 'bg-red-50 text-red-800'
-                    : 'bg-sky-50 text-sky-800';
+                    ? 'bg-red-50 text-red-700'
+                    : 'bg-[#ECE8FF] text-[#4C33DB]';
 
                 return (
                   <div
@@ -388,7 +399,7 @@ export function AttendanceSheet({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-[#131B3A] truncate">
                           {rec.student_name}
                         </p>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -422,8 +433,8 @@ export function AttendanceSheet({
       {!studentsLoading && !sessionLoading && !studentsError && !existingSession && (
         <section className="space-y-4">
           {students.length === 0 ? (
-            <div className="bg-white rounded-[24px] border border-teal-100/80 p-8 text-center">
-              <p className="text-base font-bold text-slate-900">
+            <div className="white-ice-card rounded-[26px] p-8 text-center">
+              <p className="text-base font-bold text-[#131B3A]">
                 এই স্কুলে এখনো কোনো শিক্ষার্থী যুক্ত করা হয়নি
               </p>
               <p className="mt-1 text-sm text-slate-500">
@@ -434,11 +445,11 @@ export function AttendanceSheet({
           ) : (
             <>
               {/* Live Summary Bar */}
-              <div className="bg-white rounded-[24px] border border-teal-100/80 shadow-sm p-5">
+              <div className="white-ice-card rounded-[26px] p-5">
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                  <div className="rounded-2xl bg-[#F4F6F8] px-4 py-3">
+                  <div className="rounded-2xl bg-[#EDF2FA] px-4 py-3">
                     <p className="text-xs font-medium text-slate-500">মোট শিক্ষার্থী</p>
-                    <p className="mt-0.5 text-lg font-bold text-slate-900 font-mono-tabular">
+                    <p className="mt-0.5 text-lg font-bold text-[#131B3A] font-mono-tabular">
                       {toBengaliNumber(summary.total)}
                     </p>
                   </div>
@@ -454,27 +465,27 @@ export function AttendanceSheet({
                       {toBengaliNumber(summary.absent)}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-sky-50 px-4 py-3">
-                    <p className="text-xs font-medium text-sky-800">ছুটি (Leave)</p>
-                    <p className="mt-0.5 text-lg font-bold text-sky-700 font-mono-tabular">
+                  <div className="rounded-2xl bg-[#ECE8FF] px-4 py-3">
+                    <p className="text-xs font-medium text-[#4C33DB]">ছুটি (Leave)</p>
+                    <p className="mt-0.5 text-lg font-bold text-[#4C33DB] font-mono-tabular">
                       {toBengaliNumber(summary.leave)}
                     </p>
                   </div>
                   <div
                     className={`col-span-2 sm:col-span-1 rounded-2xl px-4 py-3 ${
-                      summary.unmarked === 0 ? 'bg-teal-50' : 'bg-amber-50'
+                      summary.unmarked === 0 ? 'bg-[#E6F8FE]' : 'bg-amber-50'
                     }`}
                   >
                     <p
                       className={`text-xs font-medium ${
-                        summary.unmarked === 0 ? 'text-teal-800' : 'text-amber-800'
+                        summary.unmarked === 0 ? 'text-[#0369A1]' : 'text-amber-800'
                       }`}
                     >
                       বাকি আছে
                     </p>
                     <p
                       className={`mt-0.5 text-lg font-bold font-mono-tabular ${
-                        summary.unmarked === 0 ? 'text-teal-700' : 'text-amber-700'
+                        summary.unmarked === 0 ? 'text-[#0284C7]' : 'text-amber-700'
                       }`}
                     >
                       {toBengaliNumber(summary.unmarked)}
@@ -483,7 +494,7 @@ export function AttendanceSheet({
                 </div>
 
                 {/* Search + Bulk Actions */}
-                <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="mt-4 pt-4 border-t border-[#E3EBF7] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <div className="relative flex-1 max-w-md">
                     <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
@@ -492,15 +503,15 @@ export function AttendanceSheet({
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="নাম, আইডি বা অভিভাবকের নাম্বার দিয়ে খুঁজুন..."
                       aria-label="শিক্ষার্থী খুঁজুন"
-                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#F4F6F8] border border-transparent text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#12AEB5] focus:outline-none focus:ring-2 focus:ring-[#12AEB5]/20"
+                      className="w-full pl-11 pr-4 py-2.5 min-h-[44px] text-sm rounded-full bg-[#EDF2FA] border border-transparent text-[#131B3A] placeholder:text-slate-400 focus:bg-white focus:border-[#543CE2] focus:outline-none focus:ring-2 focus:ring-[#543CE2]/15"
                     />
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2.5 shrink-0">
                     <button
                       type="button"
                       onClick={handleMarkAllPresent}
-                      className="flex-1 sm:flex-initial px-4 py-2.5 min-h-[44px] text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-full transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                      className="flex-1 sm:flex-initial px-5 py-2.5 min-h-[44px] text-xs font-semibold text-white bg-[#543CE2] hover:bg-[#4127C7] rounded-full shadow-md shadow-[#543CE2]/20 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
                     >
                       <CheckCheck className="w-4 h-4" />
                       <span>সকলকে উপস্থিত চিহ্নিত করুন</span>
@@ -509,7 +520,7 @@ export function AttendanceSheet({
                       type="button"
                       onClick={handleResetSelections}
                       aria-label="নির্বাচন রিসেট করুন"
-                      className="px-4 py-2.5 min-h-[44px] text-xs font-semibold text-slate-700 bg-[#F4F6F8] hover:bg-slate-200 rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="px-4 py-2.5 min-h-[44px] text-xs font-semibold text-[#131B3A] bg-[#EDF2FA] hover:bg-[#DCE6F6] rounded-full transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>রিসেট</span>
@@ -518,10 +529,10 @@ export function AttendanceSheet({
                 </div>
               </div>
 
-              {/* Unified Student List */}
-              <div className="bg-white rounded-[24px] border border-teal-100/80 shadow-sm divide-y divide-slate-100">
+              {/* Unified Student Cards */}
+              <div className="space-y-3">
                 {filteredStudents.length === 0 ? (
-                  <div className="p-8 text-center text-sm text-slate-500">
+                  <div className="white-ice-card rounded-[24px] p-8 text-center text-sm text-slate-500">
                     আপনার অনুসন্ধানের সাথে মিলে এমন কোনো শিক্ষার্থী পাওয়া যায়নি।
                   </div>
                 ) : (
@@ -531,7 +542,7 @@ export function AttendanceSheet({
                     return (
                       <div
                         key={student.id}
-                        className="p-4 sm:px-6 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
+                        className="white-ice-card rounded-[22px] p-4 sm:px-6 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#543CE2]/40 transition-colors"
                       >
                         <div className="flex items-center gap-3.5 min-w-0">
                           <span className="w-6 text-xs font-mono-tabular text-slate-400 shrink-0">
@@ -543,7 +554,7 @@ export function AttendanceSheet({
                             size="md"
                           />
                           <div className="min-w-0">
-                            <p className="text-base font-bold text-slate-900 truncate">
+                            <p className="text-base font-bold text-[#131B3A] truncate">
                               {student.name}
                             </p>
                             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-500">
@@ -561,7 +572,7 @@ export function AttendanceSheet({
                                   <span aria-hidden="true">·</span>
                                   <a
                                     href={`tel:${student.guardian_phone}`}
-                                    className="inline-flex items-center gap-1 text-slate-600 hover:text-[#12AEB5] font-mono-tabular"
+                                    className="inline-flex items-center gap-1 text-slate-600 hover:text-[#543CE2] font-mono-tabular"
                                   >
                                     <Phone className="w-3 h-3" />
                                     <span>{student.guardian_phone}</span>
@@ -572,7 +583,7 @@ export function AttendanceSheet({
                           </div>
                         </div>
 
-                        {/* 3 Clear Tap-Friendly Rounded-Full Attendance Buttons */}
+                        {/* 3 Clear Tap-Friendly Attendance Buttons */}
                         <div
                           role="group"
                           aria-label={`${student.name}-এর হাজিরা`}
@@ -585,7 +596,7 @@ export function AttendanceSheet({
                             className={`px-3 py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                               currentStatus === 'present'
                                 ? 'bg-emerald-600 text-white shadow-sm'
-                                : 'bg-[#F4F6F8] text-slate-700 hover:bg-emerald-50 hover:text-emerald-800'
+                                : 'bg-[#EDF2FA] text-[#131B3A] hover:bg-emerald-50 hover:text-emerald-800'
                             }`}
                           >
                             উপস্থিত
@@ -598,7 +609,7 @@ export function AttendanceSheet({
                             className={`px-3 py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                               currentStatus === 'absent'
                                 ? 'bg-red-600 text-white shadow-sm'
-                                : 'bg-[#F4F6F8] text-slate-700 hover:bg-red-50 hover:text-red-800'
+                                : 'bg-[#EDF2FA] text-[#131B3A] hover:bg-red-50 hover:text-red-800'
                             }`}
                           >
                             অনুপস্থিত
@@ -610,8 +621,8 @@ export function AttendanceSheet({
                             aria-pressed={currentStatus === 'leave'}
                             className={`px-3 py-2.5 min-h-[44px] rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                               currentStatus === 'leave'
-                                ? 'bg-sky-600 text-white shadow-sm'
-                                : 'bg-[#F4F6F8] text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+                                ? 'bg-[#543CE2] text-white shadow-sm'
+                                : 'bg-[#EDF2FA] text-[#131B3A] hover:bg-[#ECE8FF] hover:text-[#4C33DB]'
                             }`}
                           >
                             ছুটি
@@ -624,9 +635,9 @@ export function AttendanceSheet({
               </div>
 
               {/* Submit Footer Card */}
-              <div className="bg-white rounded-[24px] border border-teal-100/80 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="white-ice-card rounded-[26px] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-bold text-slate-900">
+                  <p className="text-sm font-bold text-[#131B3A]">
                     তারিখ: {formatBengaliDate(selectedDate)}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
@@ -640,7 +651,7 @@ export function AttendanceSheet({
                   type="button"
                   disabled={!summary.isComplete}
                   onClick={() => setConfirmOpen(true)}
-                  className="px-7 py-3 min-h-[46px] bg-[#12AEB5] hover:bg-[#0E969D] text-white text-sm font-semibold rounded-full shadow-md shadow-[#12AEB5]/20 transition-colors flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
+                  className="px-7 py-3 min-h-[46px] indigo-royal-gradient hover:opacity-95 text-white text-sm font-semibold rounded-full shadow-lg shadow-[#543CE2]/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:bg-none disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4" />
                   <span>হাজিরা জমা দিন</span>
@@ -664,9 +675,9 @@ export function AttendanceSheet({
         onConfirm={handleConfirmSubmit}
       >
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-          <div className="rounded-2xl bg-[#F4F6F8] p-2.5">
+          <div className="rounded-2xl bg-[#EDF2FA] p-2.5">
             <p className="text-[11px] font-medium text-slate-500">মোট</p>
-            <p className="text-base font-bold text-slate-900 font-mono-tabular">
+            <p className="text-base font-bold text-[#131B3A] font-mono-tabular">
               {toBengaliNumber(summary.total)}
             </p>
           </div>
@@ -682,9 +693,9 @@ export function AttendanceSheet({
               {toBengaliNumber(summary.absent)}
             </p>
           </div>
-          <div className="rounded-2xl bg-sky-50 p-2.5">
-            <p className="text-[11px] font-medium text-sky-800">ছুটি</p>
-            <p className="text-base font-bold text-sky-700 font-mono-tabular">
+          <div className="rounded-2xl bg-[#ECE8FF] p-2.5">
+            <p className="text-[11px] font-medium text-[#4C33DB]">ছুটি</p>
+            <p className="text-base font-bold text-[#4C33DB] font-mono-tabular">
               {toBengaliNumber(summary.leave)}
             </p>
           </div>

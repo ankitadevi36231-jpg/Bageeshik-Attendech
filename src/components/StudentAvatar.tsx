@@ -33,7 +33,7 @@ export function StudentAvatar({ name, photoUrl, size = 'md' }: StudentAvatarProp
         alt={name}
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
-        className={`${sizeClass} rounded-xl object-cover border border-slate-200 bg-slate-100 shrink-0`}
+        className={`${sizeClass} rounded-full object-cover border-2 border-white shadow-xs bg-[#EDF2FA] shrink-0`}
       />
     );
   }
@@ -41,7 +41,7 @@ export function StudentAvatar({ name, photoUrl, size = 'md' }: StudentAvatarProp
   return (
     <div
       aria-hidden="true"
-      className={`${sizeClass} rounded-xl bg-teal-50 border border-teal-200/80 text-teal-800 font-semibold flex items-center justify-center shrink-0 select-none`}
+      className={`${sizeClass} rounded-full bg-[#ECE8FF] border border-[#D8CEFF] text-[#4C33DB] font-bold flex items-center justify-center shrink-0 select-none`}
     >
       {initials}
     </div>

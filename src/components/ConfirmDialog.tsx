@@ -41,7 +41,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0D1430]/50 backdrop-blur-[2px]"
       onClick={() => {
         if (!isSubmitting) onCancel();
       }}
@@ -50,11 +50,11 @@ export function ConfirmDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-md bg-white rounded-[28px] border border-teal-100 shadow-2xl p-6"
+        className="w-full max-w-md bg-[#F8FBFF] rounded-[28px] border border-[#D4DFF2] shadow-2xl p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="confirm-dialog-title" className="text-lg font-bold text-slate-900">
+          <h2 id="confirm-dialog-title" className="text-lg font-bold text-[#131B3A]">
             {title}
           </h2>
           <button
@@ -62,7 +62,7 @@ export function ConfirmDialog({
             disabled={isSubmitting}
             onClick={onCancel}
             aria-label="ডায়ালগ বন্ধ করুন"
-            className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-[#F4F6F8] transition-colors disabled:opacity-50"
+            className="p-2 rounded-full text-slate-400 hover:text-[#131B3A] hover:bg-[#E7EEF9] transition-colors disabled:opacity-50"
           >
             <X className="w-4 h-4" />
           </button>
@@ -79,7 +79,7 @@ export function ConfirmDialog({
             type="button"
             disabled={isSubmitting}
             onClick={onCancel}
-            className="px-5 py-2.5 min-h-[42px] text-sm font-semibold text-slate-700 bg-[#F4F6F8] hover:bg-slate-200 rounded-full transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="px-5 py-2.5 min-h-[44px] text-sm font-semibold text-[#131B3A] bg-[#E7EEF9] hover:bg-[#DCE6F6] rounded-full transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -87,10 +87,10 @@ export function ConfirmDialog({
             type="button"
             disabled={isSubmitting}
             onClick={onConfirm}
-            className={`px-6 py-2.5 min-h-[42px] text-sm font-semibold text-white rounded-full transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
+            className={`px-6 py-2.5 min-h-[44px] text-sm font-semibold text-white rounded-full transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 ${
               tone === 'danger'
                 ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-[#12AEB5] hover:bg-[#0E969D] shadow-sm shadow-[#12AEB5]/20'
+                : 'bg-[#543CE2] hover:bg-[#432BC9] shadow-md shadow-[#543CE2]/25'
             }`}
           >
             {isSubmitting ? 'সংরক্ষণ হচ্ছে...' : confirmLabel}
