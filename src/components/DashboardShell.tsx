@@ -1,12 +1,13 @@
 import {
   CalendarCheck2,
-  ClipboardList,
   History,
   LayoutDashboard,
   LogOut,
   UserCircle2,
 } from 'lucide-react';
 import type { TeacherProfile } from '../shared/types.ts';
+
+const BAGISHIK_LOGO_URL = 'https://i.postimg.cc/SK2kSqgd/Screenshot-20261128-211346.jpg';
 
 export type DashboardTab = 'overview' | 'attendance' | 'history' | 'profile';
 
@@ -40,12 +41,14 @@ export function DashboardShell({
     <div className="min-h-screen flex flex-col lg:flex-row">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-teal-100/80 z-30 shadow-sm">
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-2xl teal-header-gradient text-white flex items-center justify-center shrink-0 shadow-sm shadow-[#12AEB5]/25">
-            <ClipboardList className="w-5 h-5" />
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap">
-            BAGISHIK
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center gap-3">
+          <img
+            src={BAGISHIK_LOGO_URL}
+            alt="বাগীশিক লোগো"
+            className="w-10 h-10 rounded-full object-cover border border-teal-100 bg-white shrink-0 shadow-sm"
+          />
+          <span className="text-[15px] font-bold leading-snug tracking-tight text-slate-900">
+            বাগীশিক Attendance Portal
           </span>
         </div>
 
@@ -107,11 +110,13 @@ export function DashboardShell({
       {/* Mobile Top Header (compact, <= 56px, cyan-teal branded) */}
       <header className="lg:hidden sticky top-0 z-30 teal-header-gradient text-white px-4 h-14 flex items-center justify-between gap-4 shadow-sm">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-white/20 text-white flex items-center justify-center shrink-0">
-            <ClipboardList className="w-4 h-4" />
-          </div>
-          <span className="font-display text-base font-bold text-white whitespace-nowrap shrink-0">
-            BAGISHIK
+          <img
+            src={BAGISHIK_LOGO_URL}
+            alt="বাগীশিক লোগো"
+            className="w-8 h-8 rounded-full object-cover border border-white/40 bg-white shrink-0"
+          />
+          <span className="text-sm font-bold text-white truncate">
+            বাগীশিক Attendance Portal
           </span>
         </div>
         <button

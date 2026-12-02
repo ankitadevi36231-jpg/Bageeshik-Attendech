@@ -59,7 +59,7 @@ export function AuthView({
   const [regError, setRegError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [pendingMessage, setPendingMessage] = useState(
-    'আপনার আবেদনটি মেইন অ্যাডমিন প্যানেলে অনুমোদনের জন্য পাঠানো হয়েছে'
+    'আপনার আবেদনটি যাচাই ও অনুমোদনের জন্য জমা নেওয়া হয়েছে। অনুমোদন সম্পন্ন হলেই লগইন করতে পারবেন।'
   );
 
   // Master data from Supabase
@@ -202,7 +202,8 @@ export function AuthView({
         body: JSON.stringify(input),
       });
       setPendingMessage(
-        res.message || 'আপনার আবেদনটি মেইন অ্যাডমিন প্যানেলে অনুমোদনের জন্য পাঠানো হয়েছে'
+        res.message ||
+          'আপনার আবেদনটি যাচাই ও অনুমোদনের জন্য জমা নেওয়া হয়েছে। অনুমোদন সম্পন্ন হলেই লগইন করতে পারবেন।'
       );
       setMode('pending_success');
       onShowToast('success', 'নিবন্ধন আবেদন সফলভাবে জমা হয়েছে।');
@@ -247,21 +248,13 @@ export function AuthView({
 
           <div className="relative z-10">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  className="w-4 h-4 text-white"
-                  aria-hidden="true"
-                >
-                  <path d="M12 3L2 9l10 6 10-6-10-6z" />
-                  <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5" />
-                </svg>
-              </div>
-              <span className="font-display text-sm font-bold tracking-wide text-white/95">
-                BAGISHIK
+              <img
+                src="https://i.postimg.cc/SK2kSqgd/Screenshot-20261128-211346.jpg"
+                alt="বাগীশিক লোগো"
+                className="w-9 h-9 rounded-full object-cover border border-white/40 bg-white shrink-0 shadow-sm"
+              />
+              <span className="text-sm font-bold tracking-wide text-white/95">
+                বাগীশিক Attendance Portal
               </span>
             </div>
 

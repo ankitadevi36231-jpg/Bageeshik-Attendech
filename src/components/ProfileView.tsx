@@ -79,8 +79,7 @@ export function ProfileView({ teacher, onLogout, loggingOut }: ProfileViewProps)
 
           <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-xs text-slate-500 leading-relaxed">
-              শিক্ষক অনুমোদন ও মাসিক অ্যাডমিন রিপোর্ট মূল বাগীশিক অ্যাডমিন প্যানেল থেকে
-              পরিচালিত হয়।
+              আপনার প্রোফাইল ও স্কুলের তথ্য কেন্দ্রীয় সিস্টেমের সাথে স্বয়ংক্রিয়ভাবে সমন্বিত।
             </p>
             <button
               type="button"

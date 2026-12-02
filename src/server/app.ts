@@ -203,7 +203,7 @@ async function requireApprovedTeacher(
   if (teacher.approval_status !== 'approved') {
     clearSessionCookie(res);
     res.status(403).json({
-      error: 'আপনার একাউন্ট বর্তমানে অনুমোদিত অবস্থায় নেই। মেইন অ্যাডমিন প্যানেলের সাথে যোগাযোগ করুন।',
+      error: 'আপনার একাউন্ট বর্তমানে অনুমোদিত অবস্থায় নেই। অনুগ্রহ করে সংশ্লিষ্ট কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
     });
     return;
   }
@@ -394,7 +394,8 @@ export function createApiApp(): express.Express {
 
     res.status(201).json({
       ok: true,
-      message: 'আপনার আবেদনটি মেইন অ্যাডমিন প্যানেলে অনুমোদনের জন্য পাঠানো হয়েছে',
+      message:
+        'আপনার আবেদনটি যাচাই ও অনুমোদনের জন্য জমা নেওয়া হয়েছে। অনুমোদন সম্পন্ন হলেই লগইন করতে পারবেন।',
     });
   });
 
@@ -435,7 +436,7 @@ export function createApiApp(): express.Express {
     if (teacher.approval_status === 'pending') {
       res.status(403).json({
         error:
-          'আপনার আবেদনটি এখনো মেইন অ্যাডমিন প্যানেল থেকে অনুমোদিত হয়নি। অনুমোদনের পর লগইন করতে পারবেন।',
+          'আপনার আবেদনটি এখনো যাচাই ও অনুমোদনের অপেক্ষায় রয়েছে। অনুমোদন সম্পন্ন হলেই লগইন করতে পারবেন।',
         code: 'APPROVAL_PENDING',
       });
       return;
@@ -452,7 +453,7 @@ export function createApiApp(): express.Express {
 
       res.status(403).json({
         error:
-          'আপনার নিবন্ধন আবেদনটি অনুমোদিত হয়নি। বিস্তারিত জানতে মেইন অ্যাডমিনের সাথে যোগাযোগ করুন।',
+          'আপনার নিবন্ধন আবেদনটি অনুমোদিত হয়নি। বিস্তারিত জানতে সংশ্লিষ্ট কর্তৃপক্ষের সাথে যোগাযোগ করুন।',
         note: approvalRow?.note ?? null,
         code: 'APPROVAL_REJECTED',
       });
