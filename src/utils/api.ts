@@ -38,18 +38,21 @@ export async function apiRequest<T>(
     credentials: 'include',
   });
 
+  const contentType = response.headers.get('content-type') ?? '';
   let data: Record<string, unknown> | null = null;
-  try {
-    data = (await response.json()) as Record<string, unknown>;
-  } catch {
-    data = null;
+  if (contentType.includes('application/json')) {
+    try {
+      data = (await response.json()) as Record<string, unknown>;
+    } catch {
+      data = null;
+    }
   }
 
-  if (!response.ok) {
+  if (!response.ok || data === null) {
     const errorMsg =
       (data && typeof data.error === 'string' && data.error) ||
       'সার্ভারের সাথে সংযোগ করতে সমস্যা হয়েছে।';
-    throw new ApiError(errorMsg, response.status, {
+    throw new ApiError(errorMsg, response.status || 500, {
       code: data && typeof data.code === 'string' ? data.code : undefined,
       note: data && typeof data.note === 'string' ? data.note : null,
       fieldErrors:
@@ -59,5 +62,5 @@ export async function apiRequest<T>(
     });
   }
 
-  return (data ?? {}) as T;
+  return data as T;
 }

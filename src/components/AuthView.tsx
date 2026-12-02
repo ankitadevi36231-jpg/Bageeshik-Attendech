@@ -277,6 +277,19 @@ export function AuthView({
 
         {/* Overlapping Rounded White Form Sheet */}
         <div className="-mt-7 relative z-20 flex-1 bg-white rounded-t-[28px] px-6 sm:px-8 pt-7 pb-8">
+          {!supabaseConfigured && (
+            <div
+              role="alert"
+              className="mb-4 rounded-2xl p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed flex items-start gap-2.5"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>
+                সার্ভারে Supabase ডাটাবেজ সংযোগ কনফিগার করা হয়নি। হোস্টিং ড্যাশবোর্ডে{' '}
+                <strong>SUPABASE_URL</strong> ও <strong>SUPABASE_SERVICE_ROLE_KEY</strong> সেট করে
+                পুনরায় ডিপ্লয় করুন।
+              </span>
+            </div>
+          )}
           {mode === 'login' && (
             <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
               <div className="text-center mb-5">
