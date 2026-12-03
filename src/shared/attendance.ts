@@ -246,3 +246,62 @@ export function sanitizeExternalUrl(url: string | null | undefined): string | nu
   }
   return null;
 }
+
+export interface ParsedYearMonth {
+  year: number;
+  month: number;
+  monthKey: string;
+  startDate: string;
+  endDate: string;
+  labelBn: string;
+}
+
+export function parseYearMonth(monthStr: string): ParsedYearMonth | null {
+  const trimmed = monthStr.trim();
+  const match = /^(\d{4})-(\d{2})$/.exec(trimmed);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) return null;
+  if (!Number.isInteger(month) || month < 1 || month > 12) return null;
+
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const monthKey = `${year}-${padTwo(month)}`;
+
+  return {
+    year,
+    month,
+    monthKey,
+    startDate: `${monthKey}-01`,
+    endDate: `${monthKey}-${padTwo(lastDay)}`,
+    labelBn: formatBengaliMonthYear(year, month),
+  };
+}
+
+export interface AvailableMonthOption {
+  monthKey: string;
+  labelBn: string;
+  count: number;
+}
+
+export function extractAvailableMonths(dates: readonly string[]): AvailableMonthOption[] {
+  const counts = new Map<string, number>();
+  for (const d of dates) {
+    const match = /^(\d{4}-\d{2})-\d{2}$/.exec(d.trim());
+    if (!match) continue;
+    const key = match[1];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  return Array.from(counts.entries())
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([monthKey, count]) => {
+      const parsed = parseYearMonth(monthKey);
+      return {
+        monthKey,
+        labelBn: parsed ? parsed.labelBn : monthKey,
+        count,
+      };
+    });
+}

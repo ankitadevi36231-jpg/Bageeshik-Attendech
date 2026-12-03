@@ -1,19 +1,38 @@
-import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Eye, RefreshCw, X } from 'lucide-react';
-import { formatBengaliDate, toBengaliNumber } from '../shared/attendance.ts';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, ChevronDown, Eye, RefreshCw, Trash2, X } from 'lucide-react';
+import {
+  extractAvailableMonths,
+  formatBengaliDate,
+  parseYearMonth,
+  toBengaliNumber,
+} from '../shared/attendance.ts';
 import type {
   AttendanceRecordItem,
   AttendanceSessionSummary,
   TeacherProfile,
 } from '../shared/types.ts';
 import { apiRequest } from '../utils/api.ts';
+import {
+  isNetworkFailureError,
+  loadCachedHistory,
+  saveCachedHistory,
+} from '../utils/offlineAttendance.ts';
+import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { StudentAvatar } from './StudentAvatar.tsx';
 
 interface AttendanceHistoryProps {
   teacher: TeacherProfile;
+  isOnline?: boolean;
+  syncVersion?: number;
+  onShowToast?: (type: 'success' | 'error' | 'info', text: string) => void;
 }
 
-export function AttendanceHistory({ teacher }: AttendanceHistoryProps) {
+export function AttendanceHistory({
+  teacher,
+  isOnline = true,
+  syncVersion = 0,
+  onShowToast,
+}: AttendanceHistoryProps) {
   const [monthFilter, setMonthFilter] = useState('');
   const [sessions, setSessions] = useState<AttendanceSessionSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,25 +43,72 @@ export function AttendanceHistory({ teacher }: AttendanceHistoryProps) {
   const [detailSession, setDetailSession] = useState<AttendanceSessionSummary | null>(null);
   const [detailRecords, setDetailRecords] = useState<AttendanceRecordItem[]>([]);
 
-  function loadHistory(month: string) {
-    setLoading(true);
-    setError(null);
-    const query = month ? `?month=${encodeURIComponent(month)}` : '';
-    apiRequest<{ sessions: AttendanceSessionSummary[] }>(
-      `/api/teacher/attendance/history${query}`
-    )
-      .then((res) => setSessions(res.sessions))
-      .catch((err) =>
+  const [selectedDeleteMonth, setSelectedDeleteMonth] = useState('');
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingMonth, setDeletingMonth] = useState(false);
+
+  const loadHistory = useCallback(
+    async (month: string) => {
+      setLoading(true);
+      setError(null);
+
+      if (!isOnline) {
+        const cached = await loadCachedHistory(teacher.school_id, month);
+        if (cached) {
+          setSessions(cached);
+        } else {
+          setError('অফলাইনে দেখানোর জন্য এখনো হাজিরার ইতিহাস সংরক্ষিত হয়নি।');
+        }
+        setLoading(false);
+        return;
+      }
+
+      const query = month ? `?month=${encodeURIComponent(month)}` : '';
+      try {
+        const res = await apiRequest<{ sessions: AttendanceSessionSummary[] }>(
+          `/api/teacher/attendance/history${query}`
+        );
+        setSessions(res.sessions);
+        await saveCachedHistory(teacher.school_id, month, res.sessions);
+      } catch (err) {
+        if (isNetworkFailureError(err)) {
+          const cached = await loadCachedHistory(teacher.school_id, month);
+          if (cached) {
+            setSessions(cached);
+            setLoading(false);
+            return;
+          }
+        }
         setError(
           err instanceof Error ? err.message : 'হাজিরার ইতিহাস লোড করতে ব্যর্থ হয়েছে।'
-        )
-      )
-      .finally(() => setLoading(false));
-  }
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [teacher.school_id, isOnline]
+  );
 
   useEffect(() => {
     loadHistory(monthFilter);
-  }, [monthFilter, teacher.school_id]);
+  }, [monthFilter, loadHistory, syncVersion]);
+
+  const availableMonths = useMemo(
+    () => extractAvailableMonths(sessions.map((s) => s.attendance_date)),
+    [sessions]
+  );
+
+  useEffect(() => {
+    if (monthFilter) {
+      setSelectedDeleteMonth(monthFilter);
+      return;
+    }
+    if (availableMonths.length === 0) {
+      setSelectedDeleteMonth('');
+    } else if (!availableMonths.some((m) => m.monthKey === selectedDeleteMonth)) {
+      setSelectedDeleteMonth(availableMonths[0].monthKey);
+    }
+  }, [monthFilter, availableMonths, selectedDeleteMonth]);
 
   const totals = useMemo(() => {
     let present = 0;
@@ -61,7 +127,41 @@ export function AttendanceHistory({ teacher }: AttendanceHistoryProps) {
     };
   }, [sessions]);
 
+  const activeDeleteMonthInfo = useMemo(() => {
+    const key = monthFilter || selectedDeleteMonth;
+    if (!key) return null;
+    const found = availableMonths.find((m) => m.monthKey === key);
+    if (found) return found;
+    const parsed = parseYearMonth(key);
+    return parsed ? { monthKey: parsed.monthKey, labelBn: parsed.labelBn, count: sessions.length } : null;
+  }, [monthFilter, selectedDeleteMonth, availableMonths, sessions.length]);
+
+  async function handleConfirmDeleteMonth() {
+    if (!activeDeleteMonthInfo || activeDeleteMonthInfo.count === 0) return;
+    setDeletingMonth(true);
+    try {
+      const res = await apiRequest<{ ok: boolean; message: string }>(
+        `/api/teacher/attendance/month?month=${encodeURIComponent(activeDeleteMonthInfo.monthKey)}`,
+        { method: 'DELETE' }
+      );
+      setDeleteDialogOpen(false);
+      onShowToast?.('success', res.message);
+      loadHistory(monthFilter);
+    } catch (err) {
+      onShowToast?.(
+        'error',
+        err instanceof Error ? err.message : 'মাসের হাজিরা মুছে ফেলতে সমস্যা হয়েছে।'
+      );
+    } finally {
+      setDeletingMonth(false);
+    }
+  }
+
   function openSessionDetail(sessionId: string) {
+    if (!isOnline) {
+      onShowToast?.('info', 'বিস্তারিত তালিকা দেখতে ইন্টারনেট সংযোগ প্রয়োজন।');
+      return;
+    }
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailSession(null);
@@ -145,6 +245,50 @@ export function AttendanceHistory({ teacher }: AttendanceHistoryProps) {
           </div>
         </div>
       </section>
+
+      {/* Month Deletion Bar */}
+      {isOnline && !loading && !error && availableMonths.length > 0 && activeDeleteMonthInfo && (
+        <section className="white-ice-card rounded-[24px] p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold text-[#131B3A]">মাসিক হাজিরা ব্যবস্থাপনা</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              প্রয়োজনে নির্দিষ্ট কোনো মাসের হাজিরা আপনার তালিকা থেকে মুছে ফেলতে পারেন।
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            {!monthFilter && availableMonths.length > 1 && (
+              <div className="relative">
+                <label htmlFor="delete-month-select" className="sr-only">
+                  মোছার জন্য মাস নির্বাচন করুন
+                </label>
+                <select
+                  id="delete-month-select"
+                  value={selectedDeleteMonth}
+                  onChange={(e) => setSelectedDeleteMonth(e.target.value)}
+                  className="w-full sm:w-auto appearance-none pl-4 pr-9 py-2.5 min-h-[42px] text-xs font-semibold rounded-full bg-[#EDF2FA] border border-[#D4DFF2] text-[#131B3A] focus:bg-white focus:border-[#543CE2] focus:outline-none"
+                >
+                  {availableMonths.map((m) => (
+                    <option key={m.monthKey} value={m.monthKey}>
+                      {m.labelBn} ({toBengaliNumber(m.count)}টি সেশন)
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setDeleteDialogOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-full transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{activeDeleteMonthInfo.labelBn}-এর হাজিরা মুছুন</span>
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Sessions List */}
       <section className="white-ice-card rounded-[26px] overflow-hidden">
@@ -315,6 +459,25 @@ export function AttendanceHistory({ teacher }: AttendanceHistoryProps) {
           </div>
         </div>
       )}
+
+      {/* Confirm Month Delete Dialog */}
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        tone="danger"
+        title="মাসের হাজিরা মুছে ফেলা নিশ্চিত করুন"
+        description={
+          activeDeleteMonthInfo
+            ? `${teacher.school_name}-এর ${activeDeleteMonthInfo.labelBn} মাসের মোট ${toBengaliNumber(
+                activeDeleteMonthInfo.count
+              )}টি শুক্রবারের হাজিরা আপনার পোর্টাল তালিকা থেকে মুছে ফেলা হবে।`
+            : ''
+        }
+        confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        submittingLabel="মুছে ফেলা হচ্ছে..."
+        isSubmitting={deletingMonth}
+        onCancel={() => setDeleteDialogOpen(false)}
+        onConfirm={handleConfirmDeleteMonth}
+      />
     </div>
   );
 }

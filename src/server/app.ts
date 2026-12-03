@@ -14,6 +14,10 @@ import {
 } from './auth.ts';
 import { getSupabaseAdmin, isSupabaseConfigured } from './supabase.ts';
 import {
+  getDeletedSessionIdSet,
+  markSessionsDeletedByTeacher,
+} from './teacherDeletions.ts';
+import {
   formatBengaliMonthYear,
   getCurrentDhakaDate,
   getDefaultFridayForMonth,
@@ -21,6 +25,8 @@ import {
   isValidAttendanceStatus,
   isValidFridayDate,
   normalizePhoneNumber,
+  parseYearMonth,
+  toBengaliNumber,
   validateRegistrationInput,
 } from '../shared/attendance.ts';
 import type {
@@ -548,26 +554,30 @@ export function createApiApp(): express.Express {
     const fridaysInMonth = getFridaysInMonth(dhakaNow.year, dhakaNow.month);
     const latestFriday = getDefaultFridayForMonth(dhakaNow.year, dhakaNow.month, dhakaNow.dateStr);
 
-    const [{ count: studentCount, error: countErr }, { data: sessions, error: sessErr }] =
-      await Promise.all([
-        supabase
-          .from('school_students')
-          .select('id', { count: 'exact', head: true })
-          .eq('school_id', teacher.school_id),
-        supabase
-          .from('attendance_sessions')
-          .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
-          .eq('school_id', teacher.school_id)
-          .order('attendance_date', { ascending: false })
-          .limit(36),
-      ]);
+    const [
+      { count: studentCount, error: countErr },
+      { data: sessions, error: sessErr },
+      deletedSessionIds,
+    ] = await Promise.all([
+      supabase
+        .from('school_students')
+        .select('id', { count: 'exact', head: true })
+        .eq('school_id', teacher.school_id),
+      supabase
+        .from('attendance_sessions')
+        .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
+        .eq('school_id', teacher.school_id)
+        .order('attendance_date', { ascending: false })
+        .limit(120),
+      getDeletedSessionIdSet(supabase, teacher.school_id),
+    ]);
 
     if (countErr || sessErr) {
       res.status(500).json({ error: 'ড্যাশবোর্ডের তথ্য লোড করতে সমস্যা হয়েছে।' });
       return;
     }
 
-    const sessionList = sessions ?? [];
+    const sessionList = (sessions ?? []).filter((s) => !deletedSessionIds.has(s.id)).slice(0, 36);
     const sessionIds = sessionList.map((s) => s.id);
     const creatorIds = Array.from(new Set(sessionList.map((s) => s.created_by).filter(Boolean)));
 
@@ -706,12 +716,15 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { data: session, error } = await supabase
-        .from('attendance_sessions')
-        .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
-        .eq('school_id', teacher.school_id)
-        .eq('attendance_date', dateStr)
-        .maybeSingle();
+      const [{ data: session, error }, deletedSessionIds] = await Promise.all([
+        supabase
+          .from('attendance_sessions')
+          .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
+          .eq('school_id', teacher.school_id)
+          .eq('attendance_date', dateStr)
+          .maybeSingle(),
+        getDeletedSessionIdSet(supabase, teacher.school_id),
+      ]);
 
       if (error) {
         res.status(500).json({ error: 'হাজিরা সেশন যাচাই করতে সমস্যা হয়েছে।' });
@@ -719,7 +732,12 @@ export function createApiApp(): express.Express {
       }
 
       if (!session) {
-        res.json({ exists: false });
+        res.json({ exists: false, teacherDeleted: false });
+        return;
+      }
+
+      if (deletedSessionIds.has(session.id)) {
+        res.json({ exists: false, teacherDeleted: true });
         return;
       }
 
@@ -809,12 +827,15 @@ export function createApiApp(): express.Express {
       }
 
       // Check duplicate session for same school_id and attendance_date
-      const { data: existingSession, error: dupErr } = await supabase
-        .from('attendance_sessions')
-        .select('id')
-        .eq('school_id', teacher.school_id)
-        .eq('attendance_date', attendanceDate)
-        .maybeSingle();
+      const [{ data: existingSession, error: dupErr }, deletedSessionIds] = await Promise.all([
+        supabase
+          .from('attendance_sessions')
+          .select('id')
+          .eq('school_id', teacher.school_id)
+          .eq('attendance_date', attendanceDate)
+          .maybeSingle(),
+        getDeletedSessionIdSet(supabase, teacher.school_id),
+      ]);
 
       if (dupErr) {
         res.status(500).json({ error: 'পূর্বের হাজিরা যাচাই করতে সমস্যা হয়েছে।' });
@@ -822,6 +843,14 @@ export function createApiApp(): express.Express {
       }
 
       if (existingSession) {
+        if (deletedSessionIds.has(existingSession.id)) {
+          res.status(409).json({
+            error:
+              'এই তারিখের হাজিরা ইতিমধ্যে পোর্টাল থেকে মুছে ফেলা হয়েছে। পুনরায় জমা দেওয়া যাবে না।',
+            code: 'TEACHER_DELETED_SESSION',
+          });
+          return;
+        }
         res.status(409).json({
           error: 'এই শুক্রবারের তারিখে ইতিমধ্যে হাজিরা জমা দেওয়া হয়েছে। ডুপ্লিকেট সেশন তৈরি করা যাবে না।',
           code: 'DUPLICATE_SESSION',
@@ -960,13 +989,16 @@ export function createApiApp(): express.Express {
         }
       }
 
-      const { data: sessions, error } = await query.limit(100);
+      const [{ data: sessions, error }, deletedSessionIds] = await Promise.all([
+        query.limit(200),
+        getDeletedSessionIdSet(supabase, teacher.school_id),
+      ]);
       if (error) {
         res.status(500).json({ error: 'হাজিরার ইতিহাস লোড করতে ব্যর্থ হয়েছে।' });
         return;
       }
 
-      const sessionList = sessions ?? [];
+      const sessionList = (sessions ?? []).filter((s) => !deletedSessionIds.has(s.id));
       const sessionIds = sessionList.map((s) => s.id);
       const creatorIds = Array.from(new Set(sessionList.map((s) => s.created_by).filter(Boolean)));
 
@@ -1044,19 +1076,22 @@ export function createApiApp(): express.Express {
         return;
       }
 
-      const { data: session, error } = await supabase
-        .from('attendance_sessions')
-        .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
-        .eq('id', sessionId)
-        .eq('school_id', teacher.school_id)
-        .maybeSingle();
+      const [{ data: session, error }, deletedSessionIds] = await Promise.all([
+        supabase
+          .from('attendance_sessions')
+          .select('id, school_id, union_id, attendance_date, created_by, status, created_at')
+          .eq('id', sessionId)
+          .eq('school_id', teacher.school_id)
+          .maybeSingle(),
+        getDeletedSessionIdSet(supabase, teacher.school_id),
+      ]);
 
       if (error) {
         res.status(500).json({ error: 'সেশনের তথ্য লোড করতে সমস্যা হয়েছে।' });
         return;
       }
 
-      if (!session) {
+      if (!session || deletedSessionIds.has(session.id)) {
         res.status(404).json({ error: 'হাজিরা সেশন খুঁজে পাওয়া যায়নি বা দেখার অনুমতি নেই।' });
         return;
       }
@@ -1118,6 +1153,73 @@ export function createApiApp(): express.Express {
           },
         },
         records: enriched,
+      });
+    }
+  );
+
+  // Protected: Soft-delete a full month's attendance from teacher portal view
+  // Preserves attendance_sessions and attendance_records intact in Supabase for the Main Admin Panel
+  app.delete(
+    '/api/teacher/attendance/month',
+    requireApprovedTeacher,
+    async (req: AuthenticatedRequest, res) => {
+      const supabase = requireSupabase(res);
+      const teacher = req.teacher;
+      if (!supabase || !teacher) return;
+
+      const rawMonth =
+        typeof req.query.month === 'string'
+          ? req.query.month
+          : typeof req.body?.month === 'string'
+          ? req.body.month
+          : '';
+
+      const parsed = parseYearMonth(rawMonth);
+      if (!parsed) {
+        res.status(400).json({ error: 'অনুগ্রহ করে সঠিক মাস (YYYY-MM) নির্বাচন করুন।' });
+        return;
+      }
+
+      const [{ data: sessions, error }, deletedSessionIds] = await Promise.all([
+        supabase
+          .from('attendance_sessions')
+          .select('id, attendance_date')
+          .eq('school_id', teacher.school_id)
+          .gte('attendance_date', parsed.startDate)
+          .lte('attendance_date', parsed.endDate),
+        getDeletedSessionIdSet(supabase, teacher.school_id),
+      ]);
+
+      if (error) {
+        res.status(500).json({ error: 'মাসের হাজিরা তথ্য যাচাই করতে সমস্যা হয়েছে।' });
+        return;
+      }
+
+      const activeSessions = (sessions ?? []).filter((s) => !deletedSessionIds.has(s.id));
+      if (activeSessions.length === 0) {
+        res.status(404).json({
+          error: `${parsed.labelBn} মাসে মুছে ফেলার মতো কোনো হাজিরা সেশন পাওয়া যায়নি।`,
+        });
+        return;
+      }
+
+      try {
+        await markSessionsDeletedByTeacher(supabase, teacher.school_id, teacher.id, activeSessions);
+      } catch (err) {
+        res.status(500).json({
+          error:
+            err instanceof Error ? err.message : 'মাসের হাজিরা মুছে ফেলতে সমস্যা হয়েছে।',
+        });
+        return;
+      }
+
+      res.json({
+        ok: true,
+        month: parsed.monthKey,
+        deletedCount: activeSessions.length,
+        message: `${parsed.labelBn} মাসের ${toBengaliNumber(
+          activeSessions.length
+        )}টি হাজিরা আপনার পোর্টাল থেকে মুছে ফেলা হয়েছে।`,
       });
     }
   );

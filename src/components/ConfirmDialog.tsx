@@ -7,6 +7,7 @@ interface ConfirmDialogProps {
   description?: string;
   confirmLabel: string;
   cancelLabel?: string;
+  submittingLabel?: string;
   isSubmitting?: boolean;
   tone?: 'primary' | 'danger';
   children?: React.ReactNode;
@@ -20,6 +21,7 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel = 'বাতিল করুন',
+  submittingLabel = 'সংরক্ষণ হচ্ছে...',
   isSubmitting = false,
   tone = 'primary',
   children,
@@ -93,7 +95,7 @@ export function ConfirmDialog({
                 : 'bg-[#543CE2] hover:bg-[#432BC9] shadow-md shadow-[#543CE2]/25'
             }`}
           >
-            {isSubmitting ? 'সংরক্ষণ হচ্ছে...' : confirmLabel}
+            {isSubmitting ? submittingLabel : confirmLabel}
           </button>
         </div>
       </div>

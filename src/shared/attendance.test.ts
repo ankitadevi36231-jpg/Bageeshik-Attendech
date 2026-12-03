@@ -9,6 +9,8 @@ import {
   isValidPhoneNumber,
   summarizeAttendance,
   validateRegistrationInput,
+  parseYearMonth,
+  extractAvailableMonths,
 } from './attendance.ts';
 
 test('getFridaysInMonth returns all 4 Fridays for December 2026', () => {
@@ -124,4 +126,40 @@ test('validateRegistrationInput catches missing fields and password mismatch', (
     confirm_password: 'password123',
   });
   assert.deepEqual(validErrs, {});
+});
+
+test('parseYearMonth parses valid YYYY-MM strings and rejects invalid inputs', () => {
+  const dec = parseYearMonth('2026-12');
+  assert.ok(dec);
+  assert.equal(dec.year, 2026);
+  assert.equal(dec.month, 12);
+  assert.equal(dec.startDate, '2026-12-01');
+  assert.equal(dec.endDate, '2026-12-31');
+
+  const febLeap = parseYearMonth('2024-02');
+  assert.ok(febLeap);
+  assert.equal(febLeap.endDate, '2024-02-29');
+
+  assert.equal(parseYearMonth('2026-13'), null);
+  assert.equal(parseYearMonth('2026-00'), null);
+  assert.equal(parseYearMonth('invalid'), null);
+  assert.equal(parseYearMonth('2026-12-04'), null);
+});
+
+test('extractAvailableMonths groups dates by descending month with counts', () => {
+  const result = extractAvailableMonths([
+    '2026-11-06',
+    '2026-12-04',
+    '2026-11-13',
+    '2026-12-11',
+    '2026-12-18',
+    'bad-date',
+  ]);
+  assert.deepEqual(
+    result.map((r) => ({ monthKey: r.monthKey, count: r.count })),
+    [
+      { monthKey: '2026-12', count: 3 },
+      { monthKey: '2026-11', count: 2 },
+    ]
+  );
 });

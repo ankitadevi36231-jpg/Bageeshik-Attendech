@@ -1,46 +1,83 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
   Calendar,
   CalendarCheck2,
+  CloudOff,
   RefreshCw,
 } from 'lucide-react';
 import { formatBengaliDate, toBengaliNumber } from '../shared/attendance.ts';
 import type { DashboardOverviewData, TeacherProfile } from '../shared/types.ts';
 import { apiRequest } from '../utils/api.ts';
+import {
+  isNetworkFailureError,
+  loadCachedDashboard,
+  saveCachedDashboard,
+} from '../utils/offlineAttendance.ts';
 
 interface DashboardOverviewProps {
   teacher: TeacherProfile;
+  isOnline?: boolean;
+  pendingSyncCount?: number;
+  syncVersion?: number;
   onStartAttendance: (dateStr?: string) => void;
   onOpenHistory: () => void;
+  onOpenDownload?: () => void;
 }
 
 export function DashboardOverview({
   teacher,
+  isOnline = true,
+  pendingSyncCount = 0,
+  syncVersion = 0,
   onStartAttendance,
   onOpenHistory,
+  onOpenDownload,
 }: DashboardOverviewProps) {
   const [data, setData] = useState<DashboardOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  function loadDashboard() {
+  const loadDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
-    apiRequest<DashboardOverviewData>('/api/teacher/dashboard')
-      .then((res) => setData(res))
-      .catch((err) =>
-        setError(
-          err instanceof Error ? err.message : 'ড্যাশবোর্ডের তথ্য লোড করা যায়নি।'
-        )
-      )
-      .finally(() => setLoading(false));
-  }
+
+    if (!isOnline) {
+      const cached = await loadCachedDashboard(teacher.school_id);
+      if (cached) {
+        setData(cached);
+      } else {
+        setError('অফলাইনে দেখানোর জন্য এখনো ড্যাশবোর্ডের তথ্য সংরক্ষিত হয়নি।');
+      }
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const res = await apiRequest<DashboardOverviewData>('/api/teacher/dashboard');
+      setData(res);
+      await saveCachedDashboard(teacher.school_id, res);
+    } catch (err) {
+      if (isNetworkFailureError(err)) {
+        const cached = await loadCachedDashboard(teacher.school_id);
+        if (cached) {
+          setData(cached);
+          setLoading(false);
+          return;
+        }
+      }
+      setError(
+        err instanceof Error ? err.message : 'ড্যাশবোর্ডের তথ্য লোড করা যায়নি।'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [teacher.school_id, isOnline]);
 
   useEffect(() => {
     loadDashboard();
-  }, [teacher.id]);
+  }, [loadDashboard, teacher.id, syncVersion]);
 
   const teacherDisplayName = teacher.display_name || teacher.full_name;
   const teacherInitial = teacherDisplayName.trim().slice(0, 1) || 'শ';
@@ -78,6 +115,27 @@ export function DashboardOverview({
 
   return (
     <div className="space-y-6">
+      {pendingSyncCount > 0 && (
+        <div className="rounded-[24px] px-5 py-3.5 bg-amber-50 border border-amber-200 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+            <CloudOff className="w-4 h-4 text-amber-700 shrink-0" />
+            <span>
+              {toBengaliNumber(pendingSyncCount)}টি অফলাইন হাজিরা সার্ভারে পাঠানোর অপেক্ষায়
+              আছে। ইন্টারনেট চালু থাকলে স্বয়ংক্রিয়ভাবে জমা হবে।
+            </span>
+          </div>
+          {onOpenDownload && (
+            <button
+              type="button"
+              onClick={onOpenDownload}
+              className="self-start sm:self-center px-4 py-1.5 text-xs font-semibold text-white bg-[#543CE2] hover:bg-[#4127C7] rounded-full transition-colors whitespace-nowrap shrink-0"
+            >
+              অবস্থা দেখুন
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Main Royal Indigo-Violet Panel matching Middle Reference Screen */}
       <section className="indigo-royal-gradient rounded-[32px] p-6 sm:p-8 text-white relative overflow-hidden shadow-[0_24px_54px_-18px_rgba(44,27,136,0.45)]">
         {/* Subtle concentric arcs */}

@@ -5,10 +5,15 @@ import {
   CheckCheck,
   CheckCircle2,
   ChevronDown,
+  CloudOff,
+  Edit3,
   Phone,
+  RefreshCw,
   RotateCcw,
   Search,
   Send,
+  Trash2,
+  WifiOff,
 } from 'lucide-react';
 import {
   formatBengaliDate,
@@ -28,12 +33,30 @@ import type {
   TeacherProfile,
 } from '../shared/types.ts';
 import { ApiError, apiRequest } from '../utils/api.ts';
+import {
+  enqueueOfflineAttendance,
+  getQueuedAttendanceForDate,
+  isNetworkFailureError,
+  loadCachedHistory,
+  loadCachedStudents,
+  loadOfflineAttendanceQueue,
+  makeQueueItemId,
+  removeQueuedAttendance,
+  saveCachedStudents,
+  saveOfflineAttendanceQueue,
+  type OfflineAttendanceQueueItem,
+} from '../utils/offlineAttendance.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { StudentAvatar } from './StudentAvatar.tsx';
 
 interface AttendanceSheetProps {
   teacher: TeacherProfile;
   initialDate?: string;
+  isOnline: boolean;
+  offlineQueue: OfflineAttendanceQueueItem[];
+  syncVersion: number;
+  onQueueUpdated: () => Promise<void> | void;
+  onSyncNow: () => void;
   onShowToast: (type: 'success' | 'error' | 'info', text: string) => void;
   onSubmitted: () => void;
 }
@@ -41,6 +64,11 @@ interface AttendanceSheetProps {
 export function AttendanceSheet({
   teacher,
   initialDate,
+  isOnline,
+  offlineQueue,
+  syncVersion,
+  onQueueUpdated,
+  onSyncNow,
   onShowToast,
   onSubmitted,
 }: AttendanceSheetProps) {
@@ -68,47 +96,132 @@ export function AttendanceSheet({
   const [sessionLoading, setSessionLoading] = useState(true);
   const [existingSession, setExistingSession] = useState<AttendanceSessionSummary | null>(null);
   const [existingRecords, setExistingRecords] = useState<AttendanceRecordItem[]>([]);
+  const [teacherDeleted, setTeacherDeleted] = useState(false);
+
+  const [monthSessionCount, setMonthSessionCount] = useState(0);
+  const [deleteMonthOpen, setDeleteMonthOpen] = useState(false);
+  const [deletingMonth, setDeletingMonth] = useState(false);
 
   const [selections, setSelections] = useState<Record<string, AttendanceStatus | undefined>>({});
+  const [editingQueuedDate, setEditingQueuedDate] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const queuedItem = useMemo(
+    () => getQueuedAttendanceForDate(offlineQueue, teacher.school_id, selectedDate),
+    [offlineQueue, teacher.school_id, selectedDate]
+  );
 
   useEffect(() => {
     let cancelled = false;
     setStudentsLoading(true);
     setStudentsError(null);
 
-    apiRequest<{ students: SchoolStudentRow[] }>('/api/teacher/students')
-      .then((res) => {
+    async function loadStudents() {
+      if (!isOnline) {
+        const cached = await loadCachedStudents(teacher.school_id);
+        if (!cancelled) {
+          if (cached) {
+            setStudents(cached);
+          } else {
+            setStudentsError(
+              'অফলাইনে ব্যবহারের জন্য এখনো শিক্ষার্থীর তালিকা সংরক্ষিত হয়নি। অনলাইনে এসে একবার পেজটি খুলুন।'
+            );
+          }
+          setStudentsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const res = await apiRequest<{ students: SchoolStudentRow[] }>('/api/teacher/students');
+        await saveCachedStudents(teacher.school_id, res.students);
         if (!cancelled) {
           setStudents(res.students);
         }
-      })
-      .catch((err) => {
-        if (!cancelled) {
+      } catch (err) {
+        if (isNetworkFailureError(err)) {
+          const cached = await loadCachedStudents(teacher.school_id);
+          if (!cancelled) {
+            if (cached) {
+              setStudents(cached);
+            } else {
+              setStudentsError(
+                'ইন্টারনেট সংযোগ না থাকায় শিক্ষার্থীর তালিকা লোড করা যায়নি।'
+              );
+            }
+          }
+        } else if (!cancelled) {
           setStudentsError(
             err instanceof Error ? err.message : 'শিক্ষার্থীদের তালিকা লোড করা যায়নি।'
           );
         }
-      })
-      .finally(() => {
+      } finally {
         if (!cancelled) setStudentsLoading(false);
-      });
+      }
+    }
+
+    loadStudents();
 
     return () => {
       cancelled = true;
     };
-  }, [teacher.school_id]);
+  }, [teacher.school_id, isOnline]);
+
+  function refreshMonthSessionCount(monthStr: string) {
+    if (!monthStr) return;
+    if (!isOnline) {
+      loadCachedHistory(teacher.school_id, monthStr).then((cached) => {
+        setMonthSessionCount(cached ? cached.length : 0);
+      });
+      return;
+    }
+    apiRequest<{ sessions: AttendanceSessionSummary[] }>(
+      `/api/teacher/attendance/history?month=${encodeURIComponent(monthStr)}`
+    )
+      .then((res) => setMonthSessionCount(res.sessions.length))
+      .catch(() => setMonthSessionCount(0));
+  }
+
+  async function findCachedSessionForDate(
+    dateStr: string
+  ): Promise<AttendanceSessionSummary | null> {
+    const monthStr = dateStr.slice(0, 7);
+    const allCached =
+      (await loadCachedHistory(teacher.school_id, '')) ??
+      (await loadCachedHistory(teacher.school_id, monthStr));
+    if (!allCached) return null;
+    return allCached.find((s) => s.attendance_date === dateStr) ?? null;
+  }
 
   function checkSessionForDate(dateStr: string) {
     if (!dateStr) return;
     setSessionLoading(true);
     setExistingSession(null);
     setExistingRecords([]);
+    setTeacherDeleted(false);
+    setEditingQueuedDate(null);
+
+    if (!isOnline) {
+      findCachedSessionForDate(dateStr)
+        .then((cachedSess) => {
+          if (cachedSess) {
+            setExistingSession(cachedSess);
+            setExistingRecords([]);
+          } else {
+            setExistingSession(null);
+            setExistingRecords([]);
+            setSelections({});
+          }
+        })
+        .finally(() => setSessionLoading(false));
+      return;
+    }
 
     apiRequest<{
       exists: boolean;
+      teacherDeleted?: boolean;
       session?: AttendanceSessionSummary;
       records?: AttendanceRecordItem[];
     }>(`/api/teacher/attendance/session?date=${encodeURIComponent(dateStr)}`)
@@ -116,17 +229,31 @@ export function AttendanceSheet({
         if (res.exists && res.session) {
           setExistingSession(res.session);
           setExistingRecords(res.records ?? []);
+          setTeacherDeleted(false);
         } else {
           setExistingSession(null);
           setExistingRecords([]);
+          setTeacherDeleted(Boolean(res.teacherDeleted));
           setSelections({});
         }
       })
-      .catch((err) => {
-        onShowToast(
-          'error',
-          err instanceof Error ? err.message : 'তারিখের সেশন যাচাই করা যায়নি।'
-        );
+      .catch(async (err) => {
+        if (isNetworkFailureError(err)) {
+          const cachedSess = await findCachedSessionForDate(dateStr);
+          if (cachedSess) {
+            setExistingSession(cachedSess);
+            setExistingRecords([]);
+          } else {
+            setExistingSession(null);
+            setExistingRecords([]);
+            setSelections({});
+          }
+        } else {
+          onShowToast(
+            'error',
+            err instanceof Error ? err.message : 'তারিখের সেশন যাচাই করা যায়নি।'
+          );
+        }
       })
       .finally(() => {
         setSessionLoading(false);
@@ -135,7 +262,11 @@ export function AttendanceSheet({
 
   useEffect(() => {
     checkSessionForDate(selectedDate);
-  }, [selectedDate]);
+  }, [selectedDate, syncVersion, isOnline]);
+
+  useEffect(() => {
+    refreshMonthSessionCount(selectedMonth);
+  }, [selectedMonth, teacher.school_id, syncVersion, isOnline]);
 
   function handleMonthChange(newMonth: string) {
     setSelectedMonth(newMonth);
@@ -186,6 +317,33 @@ export function AttendanceSheet({
     setSelections({});
   }
 
+  async function saveCurrentSelectionOffline(payloadRecords: Record<string, AttendanceStatus>) {
+    await enqueueOfflineAttendance({
+      id: makeQueueItemId(teacher.school_id, selectedDate),
+      schoolId: teacher.school_id,
+      teacherId: teacher.id,
+      teacherName: teacher.display_name || teacher.full_name,
+      attendanceDate: selectedDate,
+      records: payloadRecords,
+      counts: {
+        total: summary.total,
+        present: summary.present,
+        absent: summary.absent,
+        leave: summary.leave,
+      },
+      queuedAt: new Date().toISOString(),
+      status: 'pending',
+    });
+    await onQueueUpdated();
+    setEditingQueuedDate(null);
+    setConfirmOpen(false);
+    onShowToast(
+      'success',
+      'হাজিরাটি অফলাইনে সংরক্ষণ করা হয়েছে। ইন্টারনেট সংযোগ ফিরলেই মূল অ্যাডমিন প্যানেলে জমা হয়ে যাবে।'
+    );
+    onSubmitted();
+  }
+
   async function handleConfirmSubmit() {
     if (!summary.isComplete || !selectedDate) return;
     setSubmitting(true);
@@ -196,6 +354,11 @@ export function AttendanceSheet({
         if (st) payloadRecords[id] = st;
       }
 
+      if (!isOnline) {
+        await saveCurrentSelectionOffline(payloadRecords);
+        return;
+      }
+
       await apiRequest('/api/teacher/attendance/submit', {
         method: 'POST',
         body: JSON.stringify({
@@ -204,12 +367,32 @@ export function AttendanceSheet({
         }),
       });
 
+      // Clear any matching queued entry if teacher edited and submitted online
+      const currentQueue = await loadOfflineAttendanceQueue();
+      const cleaned = removeQueuedAttendance(currentQueue, teacher.school_id, selectedDate);
+      if (cleaned.length !== currentQueue.length) {
+        await saveOfflineAttendanceQueue(cleaned);
+        await onQueueUpdated();
+      }
+
+      setEditingQueuedDate(null);
       setConfirmOpen(false);
       onShowToast('success', 'শুক্রবারের হাজিরা সফলভাবে সংরক্ষণ করা হয়েছে।');
       checkSessionForDate(selectedDate);
+      refreshMonthSessionCount(selectedMonth);
       onSubmitted();
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'DUPLICATE_SESSION') {
+      if (isNetworkFailureError(err)) {
+        const payloadRecords: Record<string, AttendanceStatus> = {};
+        for (const id of studentIds) {
+          const st = selections[id];
+          if (st) payloadRecords[id] = st;
+        }
+        await saveCurrentSelectionOffline(payloadRecords);
+      } else if (
+        err instanceof ApiError &&
+        (err.code === 'DUPLICATE_SESSION' || err.code === 'TEACHER_DELETED_SESSION')
+      ) {
         setConfirmOpen(false);
         onShowToast('error', err.message);
         checkSessionForDate(selectedDate);
@@ -221,6 +404,28 @@ export function AttendanceSheet({
       }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleConfirmDeleteMonth() {
+    if (!selectedMonth) return;
+    setDeletingMonth(true);
+    try {
+      const res = await apiRequest<{ ok: boolean; message: string }>(
+        `/api/teacher/attendance/month?month=${encodeURIComponent(selectedMonth)}`,
+        { method: 'DELETE' }
+      );
+      setDeleteMonthOpen(false);
+      onShowToast('success', res.message);
+      checkSessionForDate(selectedDate);
+      refreshMonthSessionCount(selectedMonth);
+    } catch (err) {
+      onShowToast(
+        'error',
+        err instanceof Error ? err.message : 'মাসের হাজিরা মুছে ফেলতে সমস্যা হয়েছে।'
+      );
+    } finally {
+      setDeletingMonth(false);
     }
   }
 
@@ -240,7 +445,7 @@ export function AttendanceSheet({
             </h1>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
             <div>
               <label htmlFor="attendance-month" className="sr-only">
                 মাস নির্বাচন করুন
@@ -277,6 +482,17 @@ export function AttendanceSheet({
                 <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
+
+            {monthSessionCount > 0 && isOnline && (
+              <button
+                type="button"
+                onClick={() => setDeleteMonthOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-full transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>এই মাসের হাজিরা মুছুন</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -366,72 +582,222 @@ export function AttendanceSheet({
             </div>
           </div>
 
-          <div className="white-ice-card rounded-[26px] overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E3EBF7] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#131B3A]">
-                জমাকৃত হাজিরা তালিকা ({toBengaliNumber(existingRecords.length)} জন)
-              </h3>
-            </div>
-            <div className="divide-y divide-[#EEF3FA]">
-              {existingRecords.map((rec) => {
-                const statusLabel =
-                  rec.attendance_status === 'present'
-                    ? 'উপস্থিত'
-                    : rec.attendance_status === 'absent'
-                    ? 'অনুপস্থিত'
-                    : 'ছুটি';
-                const statusClasses =
-                  rec.attendance_status === 'present'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : rec.attendance_status === 'absent'
-                    ? 'bg-red-50 text-red-700'
-                    : 'bg-[#ECE8FF] text-[#4C33DB]';
+          {existingRecords.length > 0 ? (
+            <div className="white-ice-card rounded-[26px] overflow-hidden">
+              <div className="px-6 py-4 border-b border-[#E3EBF7] flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#131B3A]">
+                  জমাকৃত হাজিরা তালিকা ({toBengaliNumber(existingRecords.length)} জন)
+                </h3>
+              </div>
+              <div className="divide-y divide-[#EEF3FA]">
+                {existingRecords.map((rec) => {
+                  const statusLabel =
+                    rec.attendance_status === 'present'
+                      ? 'উপস্থিত'
+                      : rec.attendance_status === 'absent'
+                      ? 'অনুপস্থিত'
+                      : 'ছুটি';
+                  const statusClasses =
+                    rec.attendance_status === 'present'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : rec.attendance_status === 'absent'
+                      ? 'bg-red-50 text-red-700'
+                      : 'bg-[#ECE8FF] text-[#4C33DB]';
 
-                return (
-                  <div
-                    key={rec.id}
-                    className="px-6 py-3.5 flex items-center justify-between gap-4"
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <StudentAvatar
-                        name={rec.student_name ?? 'শিক্ষার্থী'}
-                        photoUrl={rec.photo_url}
-                        size="sm"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-[#131B3A] truncate">
-                          {rec.student_name}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono-tabular">ID: {rec.student_id}</span>
-                          {rec.guardian_phone && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono-tabular">
-                                অভিভাবক: {rec.guardian_phone}
-                              </span>
-                            </>
-                          )}
+                  return (
+                    <div
+                      key={rec.id}
+                      className="px-6 py-3.5 flex items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <StudentAvatar
+                          name={rec.student_name ?? 'শিক্ষার্থী'}
+                          photoUrl={rec.photo_url}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#131B3A] truncate">
+                            {rec.student_name}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                            <span className="font-mono-tabular">ID: {rec.student_id}</span>
+                            {rec.guardian_phone && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-mono-tabular">
+                                  অভিভাবক: {rec.guardian_phone}
+                                </span>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <span
-                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 ${statusClasses}`}
-                    >
-                      {statusLabel}
-                    </span>
-                  </div>
-                );
-              })}
+                      <span
+                        className={`px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 ${statusClasses}`}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="white-ice-card rounded-[24px] p-5 text-xs text-slate-500 text-center">
+              অফলাইন মোডে সংরক্ষিত সারাংশ দেখানো হচ্ছে। বিস্তারিত তালিকা দেখতে ইন্টারনেট সংযোগ চালু করুন।
+            </div>
+          )}
         </section>
       )}
 
+      {/* Deleted by Teacher for this Friday */}
+      {!studentsLoading && !sessionLoading && !existingSession && teacherDeleted && (
+        <div className="white-ice-card rounded-[26px] p-8 text-center space-y-2">
+          <div className="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <h2 className="text-base font-bold text-[#131B3A]">
+            এই তারিখের হাজিরা পোর্টাল থেকে মুছে ফেলা হয়েছে
+          </h2>
+          <p className="text-sm text-slate-500 max-w-md mx-auto">
+            {formatBengaliDate(selectedDate)} তারিখের হাজিরা আপনার তালিকা থেকে মুছে ফেলা হয়েছে।
+            অন্য কোনো নতুন শুক্রবার নির্বাচন করে হাজিরা নিতে পারেন।
+          </p>
+        </div>
+      )}
+
+      {/* Offline Queued Attendance Summary Card */}
+      {!studentsLoading &&
+        !sessionLoading &&
+        !existingSession &&
+        !teacherDeleted &&
+        queuedItem &&
+        editingQueuedDate !== selectedDate && (
+          <section className="space-y-4">
+            <div className="rounded-[26px] p-5 bg-amber-50 border border-amber-200 text-amber-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                  <CloudOff className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-[#131B3A]">
+                    এই শুক্রবারের হাজিরা অফলাইনে সংরক্ষিত আছে
+                  </h2>
+                  <p className="mt-1 text-xs sm:text-sm text-slate-600">
+                    তারিখ: {formatBengaliDate(queuedItem.attendanceDate)} · ইন্টারনেট সংযোগ
+                    পেলেই স্বয়ংক্রিয়ভাবে মূল অ্যাডমিন প্যানেলে জমা হয়ে যাবে।
+                  </p>
+                  <p className="mt-1.5 text-xs font-bold font-mono-tabular text-[#131B3A]">
+                    উপস্থিত: {toBengaliNumber(queuedItem.counts.present)} · অনুপস্থিত:{' '}
+                    {toBengaliNumber(queuedItem.counts.absent)} · ছুটি:{' '}
+                    {toBengaliNumber(queuedItem.counts.leave)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelections(queuedItem.records);
+                    setEditingQueuedDate(selectedDate);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[42px] text-xs font-semibold text-[#131B3A] bg-white hover:bg-[#EDF2FA] border border-[#D4DFF2] rounded-full transition-colors whitespace-nowrap"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>তথ্য পরিবর্তন করুন</span>
+                </button>
+
+                {isOnline && (
+                  <button
+                    type="button"
+                    onClick={onSyncNow}
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[42px] text-xs font-semibold text-white bg-[#543CE2] hover:bg-[#4127C7] rounded-full shadow-md shadow-[#543CE2]/25 transition-colors whitespace-nowrap"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>এখনই সার্ভারে পাঠান</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {students.length > 0 && (
+              <div className="white-ice-card rounded-[26px] overflow-hidden">
+                <div className="px-6 py-4 border-b border-[#E3EBF7]">
+                  <h3 className="text-sm font-bold text-[#131B3A]">
+                    অফলাইনে সংরক্ষিত তালিকা ({toBengaliNumber(students.length)} জন)
+                  </h3>
+                </div>
+                <div className="divide-y divide-[#EEF3FA]">
+                  {students.map((st) => {
+                    const status = queuedItem.records[st.id];
+                    const statusLabel =
+                      status === 'present'
+                        ? 'উপস্থিত'
+                        : status === 'absent'
+                        ? 'অনুপস্থিত'
+                        : status === 'leave'
+                        ? 'ছুটি'
+                        : '—';
+                    const statusClasses =
+                      status === 'present'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : status === 'absent'
+                        ? 'bg-red-50 text-red-700'
+                        : 'bg-[#ECE8FF] text-[#4C33DB]';
+
+                    return (
+                      <div
+                        key={st.id}
+                        className="px-6 py-3.5 flex items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <StudentAvatar
+                            name={st.name}
+                            photoUrl={st.photo_url}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-[#131B3A] truncate">
+                              {st.name}
+                            </p>
+                            <p className="text-xs text-slate-500 font-mono-tabular">
+                              ID: {st.id}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`px-3.5 py-1.5 text-xs font-semibold rounded-full shrink-0 ${statusClasses}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
       {/* Active Roll-Call Sheet */}
-      {!studentsLoading && !sessionLoading && !studentsError && !existingSession && (
+      {!studentsLoading &&
+        !sessionLoading &&
+        !studentsError &&
+        !existingSession &&
+        !teacherDeleted &&
+        (!queuedItem || editingQueuedDate === selectedDate) && (
         <section className="space-y-4">
+          {!isOnline && (
+            <div className="rounded-[22px] px-4 py-3 bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium flex items-center gap-2.5">
+              <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                আপনি বর্তমানে অফলাইনে আছেন। এখান থেকে হাজিরা জমা দিলে ডিভাইসে সংরক্ষণ হয়ে থাকবে এবং নেট ফিরলে স্বয়ংক্রিয়ভাবে মূল অ্যাডমিন প্যানেলে চলে যাবে।
+              </span>
+            </div>
+          )}
+
           {students.length === 0 ? (
             <div className="white-ice-card rounded-[26px] p-8 text-center">
               <p className="text-base font-bold text-[#131B3A]">
@@ -653,8 +1019,8 @@ export function AttendanceSheet({
                   onClick={() => setConfirmOpen(true)}
                   className="px-7 py-3 min-h-[46px] indigo-royal-gradient hover:opacity-95 text-white text-sm font-semibold rounded-full shadow-lg shadow-[#543CE2]/25 transition-all flex items-center justify-center gap-2 whitespace-nowrap shrink-0 disabled:bg-none disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>হাজিরা জমা দিন</span>
+                  {isOnline ? <Send className="w-4 h-4" /> : <CloudOff className="w-4 h-4" />}
+                  <span>{isOnline ? 'হাজিরা জমা দিন' : 'অফলাইনে জমা রাখুন'}</span>
                 </button>
               </div>
             </>
@@ -665,11 +1031,17 @@ export function AttendanceSheet({
       {/* Confirmation Dialog */}
       <ConfirmDialog
         open={confirmOpen}
-        title="হাজিরা জমা নিশ্চিত করুন"
-        description={`${teacher.school_name}-এর ${formatBengaliDate(
-          selectedDate
-        )} তারিখের হাজিরা স্থায়ীভাবে সংরক্ষণ করা হবে।`}
-        confirmLabel="হ্যাঁ, জমা দিন"
+        title={isOnline ? 'হাজিরা জমা নিশ্চিত করুন' : 'অফলাইনে সংরক্ষণ নিশ্চিত করুন'}
+        description={
+          isOnline
+            ? `${teacher.school_name}-এর ${formatBengaliDate(
+                selectedDate
+              )} তারিখের হাজিরা স্থায়ীভাবে সংরক্ষণ করা হবে।`
+            : `ইন্টারনেট না থাকায় ${teacher.school_name}-এর ${formatBengaliDate(
+                selectedDate
+              )} তারিখের হাজিরা ডিভাইসে জমা রাখা হবে এবং নেট ফিরলেই স্বয়ংক্রিয়ভাবে সার্ভারে পাঠানো হবে।`
+        }
+        confirmLabel={isOnline ? 'হ্যাঁ, জমা দিন' : 'হ্যাঁ, অফলাইনে রাখুন'}
         isSubmitting={submitting}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={handleConfirmSubmit}
@@ -701,6 +1073,24 @@ export function AttendanceSheet({
           </div>
         </div>
       </ConfirmDialog>
+
+      {/* Confirm Month Deletion Dialog */}
+      <ConfirmDialog
+        open={deleteMonthOpen}
+        tone="danger"
+        title="মাসের হাজিরা মুছে ফেলা নিশ্চিত করুন"
+        description={`${teacher.school_name}-এর ${formatBengaliMonthYear(
+          yNum,
+          mNum
+        )} মাসের মোট ${toBengaliNumber(
+          monthSessionCount
+        )}টি শুক্রবারের হাজিরা আপনার পোর্টাল তালিকা থেকে মুছে ফেলা হবে।`}
+        confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        submittingLabel="মুছে ফেলা হচ্ছে..."
+        isSubmitting={deletingMonth}
+        onCancel={() => setDeleteMonthOpen(false)}
+        onConfirm={handleConfirmDeleteMonth}
+      />
     </div>
   );
 }

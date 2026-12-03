@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   ChevronDown,
+  Download,
   Droplets,
   Eye,
   EyeOff,
@@ -10,6 +11,8 @@ import {
   MapPin,
   Phone,
   School,
+  Share,
+  Smartphone,
   User,
   Users,
 } from 'lucide-react';
@@ -20,9 +23,11 @@ import {
 } from '../shared/attendance.ts';
 import type { TeacherProfile, UnionRow, UnionSchoolRow } from '../shared/types.ts';
 import { ApiError, apiRequest } from '../utils/api.ts';
+import type { PWAInstallState } from '../utils/usePWAInstall.ts';
 
 interface AuthViewProps {
   supabaseConfigured: boolean;
+  pwaInstall?: PWAInstallState;
   onLoginSuccess: (teacher: TeacherProfile) => void;
   onShowToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
@@ -31,10 +36,12 @@ const BAGISHIK_LOGO_URL = 'https://i.postimg.cc/SK2kSqgd/Screenshot-20261128-211
 
 export function AuthView({
   supabaseConfigured,
+  pwaInstall,
   onLoginSuccess,
   onShowToast,
 }: AuthViewProps) {
   const [mode, setMode] = useState<'login' | 'register' | 'pending_success'>('login');
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
 
   // Login state
   const [loginPhone, setLoginPhone] = useState('');
@@ -393,6 +400,52 @@ export function AuthView({
                   {loginLoading ? 'যাচাই করা হচ্ছে...' : 'লগইন করুন'}
                 </button>
               </div>
+
+              {pwaInstall && !pwaInstall.isInstalled && (
+                <div className="pt-3 border-t border-[#E3EBF7]">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (pwaInstall.isInstallable) {
+                        const res = await pwaInstall.install();
+                        if (res === 'accepted') {
+                          onShowToast('success', 'অ্যাপটি আপনার ডিভাইসে ইনস্টল হচ্ছে।');
+                          return;
+                        }
+                      }
+                      setShowInstallGuide((prev) => !prev);
+                    }}
+                    className="w-full py-2.5 px-4 min-h-[42px] bg-[#EDF2FA] hover:bg-[#E1E9F7] text-[#131B3A] text-xs font-semibold rounded-full transition-colors flex items-center justify-center gap-2"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#543CE2]" />
+                    <span>ফোনে অ্যাপ ডাউনলোড ও ইনস্টল করুন (Android / iOS)</span>
+                  </button>
+
+                  {showInstallGuide && (
+                    <div className="mt-3 rounded-2xl bg-[#F4F7FD] border border-[#DCE5F5] p-3.5 text-xs text-slate-600 space-y-2">
+                      <p className="font-bold text-[#131B3A] flex items-center gap-1.5">
+                        <Smartphone className="w-3.5 h-3.5 text-[#543CE2]" />
+                        <span>ইনস্টল করার নিয়ম</span>
+                      </p>
+                      {pwaInstall.isIOS ? (
+                        <p className="leading-relaxed flex items-start gap-1.5">
+                          <Share className="w-3.5 h-3.5 text-[#543CE2] shrink-0 mt-0.5" />
+                          <span>
+                            Safari ব্রাউজারে <strong>Share</strong> আইকন ট্যাপ করে{' '}
+                            <strong>Add to Home Screen</strong> নির্বাচন করুন।
+                          </span>
+                        </p>
+                      ) : (
+                        <p className="leading-relaxed">
+                          Chrome ব্রাউজারের ডান দিকের <strong>⋮ মেনু</strong> থেকে{' '}
+                          <strong>Install app</strong> বা <strong>Add to Home screen</strong>{' '}
+                          নির্বাচন করুন।
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </form>
           )}
 
