@@ -67,7 +67,7 @@ if (!self.define) {
     });
   };
 }
-define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
+define(['./workbox-bbbdf4d3'], (function (workbox) { 'use strict';
 
   self.skipWaiting();
   workbox.clientsClaim();
@@ -78,15 +78,35 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
    */
   workbox.precacheAndRoute([{
     "url": "/index.html",
-    "revision": "0.n715iiqa288"
+    "revision": "0.1c8na84ofmo"
   }], {});
   workbox.cleanupOutdatedCaches();
   workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("/index.html"), {
-    allowlist: [/^\/$/],
+    allowlist: [/.*/],
     denylist: [/^\/api\//]
   }));
+  workbox.registerRoute(({
+    url,
+    sameOrigin,
+    request
+  }) => sameOrigin && request.method === "GET" && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/dev-sw.js") && !url.pathname.startsWith("/sw.js") && !url.pathname.startsWith("/workbox-"), new workbox.NetworkFirst({
+    "cacheName": "bagishik-app-shell-v1",
+    "networkTimeoutSeconds": 4,
+    "matchOptions": {
+      "ignoreVary": true
+    },
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 300,
+      maxAgeSeconds: 2592000
+    }), new workbox.CacheableResponsePlugin({
+      statuses: [0, 200]
+    })]
+  }), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "google-fonts-cache",
+    "matchOptions": {
+      "ignoreVary": true
+    },
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,
       maxAgeSeconds: 31536000
@@ -96,6 +116,9 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
   }), 'GET');
   workbox.registerRoute(/^https:\/\/fonts\.gstatic\.com\/.*/i, new workbox.CacheFirst({
     "cacheName": "gstatic-fonts-cache",
+    "matchOptions": {
+      "ignoreVary": true
+    },
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,
       maxAgeSeconds: 31536000
@@ -105,6 +128,9 @@ define(['./workbox-b1bafff1'], (function (workbox) { 'use strict';
   }), 'GET');
   workbox.registerRoute(/^https:\/\/i\.postimg\.cc\/.*/i, new workbox.StaleWhileRevalidate({
     "cacheName": "bagishik-remote-logo-cache",
+    "matchOptions": {
+      "ignoreVary": true
+    },
     plugins: [new workbox.ExpirationPlugin({
       maxEntries: 10,
       maxAgeSeconds: 2592000

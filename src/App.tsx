@@ -8,7 +8,11 @@ import { DashboardShell, type DashboardTab } from './components/DashboardShell.t
 import { ProfileView } from './components/ProfileView.tsx';
 import { ToastContainer, type ToastMessage } from './components/Toast.tsx';
 import { toBengaliNumber } from './shared/attendance.ts';
-import type { TeacherProfile } from './shared/types.ts';
+import type {
+  AttendanceSessionSummary,
+  SchoolStudentRow,
+  TeacherProfile,
+} from './shared/types.ts';
 import { apiRequest } from './utils/api.ts';
 import {
   clearCachedTeacherProfile,
@@ -16,6 +20,8 @@ import {
   isNetworkFailureError,
   loadCachedTeacherProfile,
   loadOfflineAttendanceQueue,
+  saveCachedHistory,
+  saveCachedStudents,
   saveCachedTeacherProfile,
   syncOfflineAttendanceQueue,
   type OfflineAttendanceQueueItem,
@@ -204,6 +210,33 @@ export default function App() {
       window.removeEventListener('focus', onFocus);
     };
   }, [teacher, isOnline, schoolPendingItems.length, handleSyncOfflineQueue]);
+
+  // Pre-warm offline student list & session history whenever authenticated & online
+  useEffect(() => {
+    if (!teacher || !isOnline) return;
+    let cancelled = false;
+    const schoolId = teacher.school_id;
+
+    apiRequest<{ students: SchoolStudentRow[] }>('/api/teacher/students')
+      .then((res) => {
+        if (!cancelled) return saveCachedStudents(schoolId, res.students);
+      })
+      .catch(() => {
+        // Silent background cache warm-up
+      });
+
+    apiRequest<{ sessions: AttendanceSessionSummary[] }>('/api/teacher/attendance/history')
+      .then((res) => {
+        if (!cancelled) return saveCachedHistory(schoolId, '', res.sessions);
+      })
+      .catch(() => {
+        // Silent background cache warm-up
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [teacher?.school_id, isOnline, syncVersion]);
 
   async function handleLogout() {
     setLoggingOut(true);

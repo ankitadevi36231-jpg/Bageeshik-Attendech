@@ -12,14 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-          'assets/aistudio/image_dfa97cdf.png',
-        ],
+        includeAssets: ['assets/aistudio/image_dfa97cdf.png'],
         manifest: {
           id: '/',
           name: 'বাগীশিক Attendance Portal',
@@ -55,14 +48,45 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/**'],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//],
           runtimeCaching: [
+            {
+              urlPattern: ({url, sameOrigin, request}) =>
+                sameOrigin &&
+                request.method === 'GET' &&
+                !url.pathname.startsWith('/api/') &&
+                !url.pathname.startsWith('/dev-sw.js') &&
+                !url.pathname.startsWith('/sw.js') &&
+                !url.pathname.startsWith('/workbox-'),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'bagishik-app-shell-v1',
+                networkTimeoutSeconds: 4,
+                matchOptions: {
+                  ignoreVary: true,
+                },
+                expiration: {
+                  maxEntries: 300,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {
                 cacheName: 'google-fonts-cache',
+                matchOptions: {
+                  ignoreVary: true,
+                },
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -77,6 +101,9 @@ export default defineConfig(() => {
               handler: 'CacheFirst',
               options: {
                 cacheName: 'gstatic-fonts-cache',
+                matchOptions: {
+                  ignoreVary: true,
+                },
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 365,
@@ -91,6 +118,9 @@ export default defineConfig(() => {
               handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'bagishik-remote-logo-cache',
+                matchOptions: {
+                  ignoreVary: true,
+                },
                 expiration: {
                   maxEntries: 10,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -104,7 +134,7 @@ export default defineConfig(() => {
         },
         devOptions: {
           enabled: true,
-          type: 'module',
+          navigateFallbackAllowlist: [/.*/],
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
